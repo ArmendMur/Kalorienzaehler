@@ -48,7 +48,6 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -8px rgba(139, 92, 246, 0.6), 0 2px 6px rgba(2, 6, 23, 0.35);
         }
         .apple-btn-primary:active { filter: brightness(0.95); }
-        .apple-ring-glow { filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.28)); }
         .apple-sticky-bar {
             background: rgba(7, 11, 20, 0.82);
             backdrop-filter: blur(20px) saturate(160%);
@@ -1078,7 +1077,7 @@ const ProgressRing = React.memo(({
 
   return html`<div className="relative flex flex-col items-center justify-center">
       <div className="relative flex items-center justify-center">
-        <svg className="relative z-10 transform -rotate-90 apple-ring-glow" height=${radius * 2} width=${radius * 2}>
+        <svg className="relative z-10 transform -rotate-90" height=${radius * 2} width=${radius * 2}>
           <defs>
             <linearGradient id="appleRingConsumed" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#c084fc"/>
@@ -1094,12 +1093,28 @@ const ProgressRing = React.memo(({
               <stop offset="100%" stopColor="#ef4444"/>
             </linearGradient>
           </defs>
-          <!-- Grauer Basis-Hintergrundkreis (Alle noch freien Kalorien sind standardmäßig grau) -->
+          <!-- Scharfer, klarer Basis-Hintergrundring (ohne unscharfen Halo) -->
           <circle
-            stroke="#1e293b"
+            stroke="rgba(148, 163, 184, 0.14)"
             strokeWidth=${strokeW}
             fill="transparent"
             r=${normRadius}
+            cx=${radius}
+            cy=${radius}
+          />
+          <circle
+            stroke="rgba(255, 255, 255, 0.05)"
+            strokeWidth="1"
+            fill="transparent"
+            r=${normRadius + strokeW / 2 - 0.5}
+            cx=${radius}
+            cy=${radius}
+          />
+          <circle
+            stroke="rgba(2, 6, 23, 0.45)"
+            strokeWidth="1"
+            fill="transparent"
+            r=${normRadius - strokeW / 2 + 0.5}
             cx=${radius}
             cy=${radius}
           />
@@ -1492,7 +1507,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v5.1';
+  const CURRENT_APP_VERSION = 'v5.2';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -3727,7 +3742,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     <div className="glass-card rounded-[2rem] px-5 py-7 text-center space-y-4 border border-white/[0.06]">
       <div className="space-y-1">
         <div className="text-sm font-bold text-slate-200">Noch keine Einträge</div>
-        <div className="text-xs text-slate-500">Tippe auf +, um deine erste Mahlzeit zu tracken.</div>
+        <div className="text-xs text-slate-500">Füge deine erste Mahlzeit hinzu.</div>
       </div>
       ${yesterdayFoodItems.length > 0 && html`
         <button
@@ -4676,7 +4691,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <div className="pt-4 border-t border-white/5 space-y-2.5">
     <div className="flex items-center justify-between px-1">
       <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">App & Version</span>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.1 Live</span>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.2 Live</span>
     </div>
     <button 
       type="button" 
@@ -4893,7 +4908,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=5.1').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=5.2').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
