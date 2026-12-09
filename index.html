@@ -53,6 +53,34 @@
             backdrop-filter: blur(20px) saturate(160%);
             -webkit-backdrop-filter: blur(20px) saturate(160%);
         }
+        details.apple-accordion > summary {
+            list-style: none;
+            cursor: pointer;
+        }
+        details.apple-accordion > summary::-webkit-details-marker { display: none; }
+        details.apple-accordion > summary .accordion-chevron {
+            transform: rotate(-90deg);
+        }
+        details.apple-accordion[open] > summary .accordion-chevron {
+            transform: rotate(0deg);
+        }
+        details.apple-accordion::details-content {
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            contain: layout;
+        }
+        details.apple-accordion:not([open])::details-content {
+            block-size: 0;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            details.apple-accordion > summary .accordion-chevron {
+                transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+            }
+            details.apple-accordion::details-content {
+                transition: block-size 0.3s cubic-bezier(0.32, 0.72, 0, 1), content-visibility 0.3s, display 0.3s;
+                transition-behavior: allow-discrete;
+            }
+        }
         .spinner { animation: spin 1s linear infinite; }
         @media (prefers-reduced-motion: reduce) {
             .spinner { animation-duration: 3s; }
@@ -194,6 +222,9 @@ const ZapIcon = p => html`<${Icon} d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" ...${p}/>
 const EditIcon = p => html`<${Icon} d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" ...${p}/>`;
 const CopyIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 24} height=${p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 const RotateCcwIcon = p => html`<${Icon} d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" ...${p}/>`;
+const ChevronDownIcon = p => html`<${Icon} d="m6 9 6 6 6-6" ...${p}/>`;
+const EyeIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EyeOffIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>`;
 
 // --- HELPERS ---
 const generateId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);
@@ -248,8 +279,77 @@ const extractFirstEmoji = (str, fallback = '🍽️') => {
   return [...trimmed][0] || fallback;
 };
 
-// --- GEMINI API (zentral: Key im Header statt in der URL + verständliche Fehlermeldungen) ---
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
+// --- GEMINI API (Smart-Routing: 3.5 Flash-Lite für Blitz-Aufgaben, 4 Hydrogen für Fotos/Coach/Ziele + Structured Outputs) ---
+const GEMINI_MODEL_FAST = 'gemini-3.5-flash-lite';
+const GEMINI_MODEL_SMART = 'gemini-4-hydrogen';
+
+const GEMINI_SCHEMAS = {
+  food: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      calories: { type: 'number' },
+      protein: { type: 'number' },
+      carbs: { type: 'number' },
+      sugar: { type: 'number' },
+      fat: { type: 'number' },
+      saturatedFat: { type: 'number' },
+      unsaturatedFat: { type: 'number' },
+      estimatedPortionWeight: { type: 'number' },
+      unitName: { type: ['string', 'null'] },
+      pieceWeight: { type: ['number', 'null'] },
+      emoji: { type: 'string' }
+    },
+    required: ['name', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'unsaturatedFat', 'estimatedPortionWeight', 'unitName', 'pieceWeight', 'emoji']
+  },
+  ingredient: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      emoji: { type: 'string' },
+      calories: { type: 'number' },
+      protein: { type: 'number' },
+      carbs: { type: 'number' },
+      sugar: { type: 'number' },
+      fat: { type: 'number' },
+      saturatedFat: { type: 'number' },
+      unsaturatedFat: { type: 'number' }
+    },
+    required: ['name', 'emoji', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'unsaturatedFat']
+  },
+  activity: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      emoji: { type: 'string' },
+      durationMinutes: { type: 'integer' },
+      burnedCalories: { type: 'integer' },
+      intensity: { type: 'string', enum: ['leicht', 'moderat', 'intensiv'] }
+    },
+    required: ['name', 'emoji', 'durationMinutes', 'burnedCalories', 'intensity']
+  },
+  goals: {
+    type: 'object',
+    properties: {
+      target: { type: 'integer' },
+      targetP: { type: 'integer' },
+      targetC: { type: 'integer' },
+      targetF: { type: 'integer' }
+    },
+    required: ['target', 'targetP', 'targetC', 'targetF']
+  },
+  coach: {
+    type: 'object',
+    properties: {
+      score: { type: 'integer' },
+      verdict: { type: 'string' },
+      good: { type: 'array', items: { type: 'string' } },
+      bad: { type: 'array', items: { type: 'string' } },
+      tips: { type: 'array', items: { type: 'string' } }
+    },
+    required: ['score', 'verdict', 'good', 'bad', 'tips']
+  }
+};
 
 class GeminiError extends Error {
   constructor(message, code) {
@@ -262,21 +362,37 @@ class GeminiError extends Error {
 
 const GEMINI_BLOCK_REASONS = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY', 'OTHER'];
 
-const callGemini = async (apiKey, { contents, generationConfig } = {}) => {
+const callGemini = async (apiKey, { model = GEMINI_MODEL_FAST, contents, generationConfig, responseSchema, thinkingLevel } = {}) => {
   const key = String(apiKey || '').trim();
   if (!key) throw new GeminiError('🔑 Kein Gemini API Key hinterlegt. Bitte trage ihn auf der Ziele-Seite ein.', 'NO_KEY');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new GeminiError('📡 Keine Internetverbindung. Bitte prüfe dein Netz und versuche es erneut.', 'OFFLINE');
   }
 
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const mergedConfig = { ...(generationConfig || {}) };
+  if (responseSchema) {
+    mergedConfig.responseMimeType = 'application/json';
+    mergedConfig.responseJsonSchema = responseSchema;
+    delete mergedConfig.response_mime_type;
+  }
+  if (thinkingLevel) {
+    mergedConfig.thinkingConfig = { ...(mergedConfig.thinkingConfig || {}), thinkingLevel };
+  } else if (model === GEMINI_MODEL_SMART && !mergedConfig.thinkingConfig) {
+    mergedConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+  }
+  if (model === GEMINI_MODEL_SMART) {
+    delete mergedConfig.temperature;
+  }
+
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 45000) : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 50000) : null;
   let res;
   try {
-    res = await fetch(GEMINI_API_URL, {
+    res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents, ...(generationConfig ? { generationConfig } : {}) }),
+      body: JSON.stringify({ contents, ...(Object.keys(mergedConfig).length > 0 ? { generationConfig: mergedConfig } : {}) }),
       signal: controller ? controller.signal : undefined
     });
   } catch (e) {
@@ -607,6 +723,34 @@ const formatFoodAmountDisplay = (item) => {
   return `${countDisplay} ${unitLabel} (${grams}g)`;
 };
 
+const parseSearchQueryWithQty = (raw) => {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return { cleanQuery: '', qtyValue: null, qtyType: null };
+
+  // z.B. "250g skyr", "250 g magerquark", "0,5l milch", "1.5 kg apfel"
+  const gramMatch = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*(g|gramm|ml|kg|l)\s+(.+)$/i);
+  if (gramMatch) {
+    const val = parseFloat(gramMatch[1].replace(',', '.'));
+    const unit = gramMatch[2].toLowerCase();
+    if (Number.isFinite(val) && val > 0) {
+      const grams = (unit === 'kg' || unit === 'l') ? Math.round(val * 1000) : Math.round(val * 10) / 10;
+      return { cleanQuery: gramMatch[3].trim(), qtyValue: grams, qtyType: 'gram' };
+    }
+  }
+
+  // z.B. "2 eier", "3 scheiben toast", "1,5 bananen", "2 scoops whey"
+  const unitMatch = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*(?:(stück|stueck|stk\.?|scheiben?|riegel|scoops?|messlöffel|messloeffel|becher|dosen?|flaschen?|portion(?:en)?|kugeln?|tassen?)\s+)?(.+)$/i);
+  if (unitMatch) {
+    const val = parseFloat(unitMatch[1].replace(',', '.'));
+    const rest = unitMatch[3].trim();
+    if (Number.isFinite(val) && val > 0 && rest.length >= 2) {
+      return { cleanQuery: rest, qtyValue: val, qtyType: 'unit' };
+    }
+  }
+
+  return { cleanQuery: trimmed, qtyValue: null, qtyType: null };
+};
+
 const resizeImage = file => {
   return new Promise(resolve => {
     if (!file) return resolve(null);
@@ -618,13 +762,14 @@ const resizeImage = file => {
       img.onload = () => {
         try {
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800;
-          const scale = img.width > MAX_WIDTH ? (MAX_WIDTH / img.width) : 1;
+          const MAX_DIM = 1280;
+          const longest = Math.max(img.width, img.height);
+          const scale = longest > MAX_DIM ? (MAX_DIM / longest) : 1;
           canvas.width = Math.max(1, Math.round(img.width * scale));
           canvas.height = Math.max(1, Math.round(img.height * scale));
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.6));
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
         } catch (err) {
           resolve(null);
         }
@@ -1212,14 +1357,19 @@ const MacroBar = ({
   label,
   value,
   target,
-  color
+  color,
+  showRemaining = false
 }) => {
-  const rawPercent = value / (target || 1) * 100 || 0;
+  const safeTarget = Number(target) || 1;
+  const rawPercent = value / safeTarget * 100 || 0;
   const isExceeded = rawPercent > 100;
   const mainPercent = Math.min(rawPercent, 100);
   const excessPercent = isExceeded ? Math.min(rawPercent - 100, 100) : 0;
   const textColorClass = color ? color.replace('bg-', 'text-') : 'text-white';
-  return html`<div className="space-y-1.5"><div className="flex justify-between items-end px-1"><span className=${`text-[10px] font-bold tracking-wide ${textColorClass}`}>${label}</span><span className=${`text-[11px] font-bold tabular-nums ${isExceeded ? 'text-rose-400' : textColorClass}`}>${Math.round(value)}g <span className=${isExceeded ? 'font-bold' : 'font-medium opacity-75'}>/ ${target}g</span></span></div><div className="h-1.5 w-full bg-slate-800/60 rounded-full overflow-hidden relative"><div className=${`h-full ${color} rounded-full transition-all duration-700 ease-out absolute top-0 left-0`} style=${{
+  const remaining = Math.round(safeTarget - value);
+  return html`<div className="space-y-1.5"><div className="flex justify-between items-end px-1"><span className=${`text-[10px] font-bold tracking-wide ${textColorClass}`}>${label}</span><span className=${`text-[11px] font-bold tabular-nums ${isExceeded ? 'text-rose-400' : textColorClass}`}>${showRemaining
+    ? (remaining < 0 ? `${Math.abs(remaining)}g drüber` : `noch ${remaining}g`)
+    : html`${Math.round(value)}g <span className=${isExceeded ? 'font-bold' : 'font-medium opacity-75'}>/ ${target}g</span>`}</span></div><div className="h-1.5 w-full bg-slate-800/60 rounded-full overflow-hidden relative"><div className=${`h-full ${color} rounded-full transition-all duration-700 ease-out absolute top-0 left-0`} style=${{
     width: `${mainPercent}%`
   }}/>${isExceeded && html`<div className="h-full bg-rose-500 rounded-full transition-all duration-700 ease-out absolute top-0 left-0" style=${{
     width: `${excessPercent}%`
@@ -1502,12 +1652,15 @@ function App() {
   const undoTimerRef = useRef(null);
   const undoPausedRef = useRef(false);
   const [confirmDialog, setConfirmDialog] = useState(null);
+  const [barcodeNotFoundCode, setBarcodeNotFoundCode] = useState(null);
+  const [showRemainingMacros, setShowRemainingMacros] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
   const [srAnnouncement, setSrAnnouncement] = useState('');
   const heroSwipeRef = useRef(null);
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v5.2';
+  const CURRENT_APP_VERSION = 'v5.3';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -1650,10 +1803,11 @@ function App() {
     undoPausedRef.current = false;
     setUndoToast({
       id: Date.now(),
+      kind: 'delete',
       item: removedItem,
       date: selectedDate,
       index: idx,
-      label: removedItem?.name || 'Eintrag'
+      label: `„${removedItem?.name || 'Eintrag'}“ gelöscht`
     });
     announceStatus(`${removedItem?.name || 'Eintrag'} gelöscht`, true);
     scheduleUndoDismiss();
@@ -1661,7 +1815,24 @@ function App() {
 
   const handleUndoDelete = useCallback(() => {
     if (!undoToast || !undoToast.item) return;
-    const { item, date, index } = undoToast;
+    const { kind, item, date, index } = undoToast;
+    if (kind === 'quickAdd') {
+      setAllLogs(prevLogs => {
+        const prevDaily = prevLogs[date];
+        if (!prevDaily) return prevLogs;
+        const nextItems = (prevDaily.items || []).filter(i => i.instanceId !== item.instanceId);
+        if (nextItems.length === 0) {
+          const copy = { ...prevLogs };
+          delete copy[date];
+          return copy;
+        }
+        return { ...prevLogs, [date]: { ...prevDaily, items: nextItems } };
+      });
+      dismissUndoToast();
+      triggerHaptic('delete');
+      triggerSuccessToast('Rückgängig gemacht');
+      return;
+    }
     setAllLogs(prevLogs => {
       const prevDaily = prevLogs[date] || { date, items: [] };
       const items = [...(prevDaily.items || [])];
@@ -1677,19 +1848,28 @@ function App() {
 
   const duplicateDiaryItem = useCallback((item) => {
     if (!item) return;
+    const todayStr = getLocalToday();
+    const isPastOrOtherDay = selectedDate !== todayStr;
+    const targetDate = isPastOrOtherDay ? todayStr : selectedDate;
     const copy = {
       ...item,
       instanceId: generateId(),
       timestamp: Date.now()
     };
-    setDailyLog(prev => ({
-      ...prev,
-      items: [...(prev.items || []), copy]
-    }));
+    setAllLogs(prevLogs => {
+      const prevDaily = prevLogs[targetDate] || { date: targetDate, items: [] };
+      return {
+        ...prevLogs,
+        [targetDate]: { ...prevDaily, items: [...(prevDaily.items || []), copy] }
+      };
+    });
     setShowDetails(null);
     triggerHaptic('success');
-    triggerSuccessToast(`${item.emoji || '🍽️'} Nochmal hinzugefügt`);
-  }, [setDailyLog, triggerSuccessToast]);
+    triggerSuccessToast(isPastOrOtherDay
+      ? `${item.emoji || '🍽️'} Nach heute kopiert`
+      : `${item.emoji || '🍽️'} Nochmal hinzugefügt`
+    );
+  }, [selectedDate, triggerSuccessToast]);
 
   const yesterdayDateStr = useMemo(() => addDaysToDateStr(selectedDate, -1), [selectedDate]);
   const yesterdayFoodItems = useMemo(() => {
@@ -1908,8 +2088,10 @@ REGELN:
 Antworte AUSSCHLIESSLICH mit validem JSON:
 {"name":"string","emoji":"🍽️","calories":int,"protein":float,"carbs":float,"sugar":float,"fat":float,"saturatedFat":float,"unsaturatedFat":float}`;
           const txt = await callGemini(user.geminiApiKey, {
+            model: GEMINI_MODEL_FAST,
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { response_mime_type: "application/json", temperature: 0.2 }
+            responseSchema: GEMINI_SCHEMAS.ingredient,
+            generationConfig: { temperature: 0.2 }
           });
           const match = txt.match(/\{[\s\S]*\}/);
           if (!match) throw new Error("Ungültige KI-Antwort");
@@ -2045,14 +2227,14 @@ Antworte AUSSCHLIESSLICH mit validem JSON:
   };
 
   useEffect(() => {
-    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog);
+    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog || barcodeNotFoundCode);
     document.body.style.overflow = isModalOpen ? 'hidden' : '';
     document.body.style.touchAction = isModalOpen ? 'none' : '';
     return () => {
       document.body.style.overflow = '';
       document.body.style.touchAction = '';
     };
-  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog]);
+  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog, barcodeNotFoundCode]);
 
   // Kamera sicher ausschalten, wenn die Komponente entladen wird oder isScanning false ist
   useEffect(() => {
@@ -2235,25 +2417,33 @@ Antworte AUSSCHLIESSLICH mit validem JSON:
     return Array.from(map.values()).filter(item => item?.name && !hiddenSet.has(item.name.toLowerCase().trim()));
   }, [allLogs, itemHistory, recipes, hiddenSavedFoods]);
 
+  const parsedSearch = useMemo(() => parseSearchQueryWithQty(searchQuery), [searchQuery]);
+
   const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = (parsedSearch.cleanQuery || searchQuery.trim()).toLowerCase();
     if (!q) return [];
+    const singularQ = q.endsWith('en') && q.length > 4 ? q.slice(0, -2)
+      : (q.endsWith('n') || q.endsWith('s') || q.endsWith('e')) && q.length > 3 ? q.slice(0, -1)
+      : q;
     return allSavedFoods
-      .filter(item => item?.name?.toLowerCase().includes(q))
+      .filter(item => {
+        const nameLow = item?.name?.toLowerCase() || '';
+        return nameLow.includes(q) || (singularQ !== q && nameLow.includes(singularQ));
+      })
       .sort((a, b) => {
         const aName = a.name.toLowerCase();
         const bName = b.name.toLowerCase();
-        const aExact = aName === q;
-        const bExact = bName === q;
+        const aExact = aName === q || aName === singularQ;
+        const bExact = bName === q || bName === singularQ;
         if (aExact && !bExact) return -1;
         if (!aExact && bExact) return 1;
-        const aStarts = aName.startsWith(q);
-        const bStarts = bName.startsWith(q);
+        const aStarts = aName.startsWith(q) || aName.startsWith(singularQ);
+        const bStarts = bName.startsWith(q) || bName.startsWith(singularQ);
         if (aStarts && !bStarts) return -1;
         if (!aStarts && bStarts) return 1;
         return (b.count || 0) - (a.count || 0);
       });
-  }, [searchQuery, allSavedFoods]);
+  }, [searchQuery, parsedSearch, allSavedFoods]);
 
   const frequentItems = useMemo(() => {
     return [...allSavedFoods].sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 25);
@@ -2324,8 +2514,10 @@ Antworte AUSSCHLIESSLICH mit reinem JSON in folgendem Format:
 }`;
 
       const rawText = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_FAST,
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { response_mime_type: "application/json", temperature: 0.2 }
+        responseSchema: GEMINI_SCHEMAS.activity,
+        generationConfig: { temperature: 0.2 }
       });
 
       const parsed = parseGeminiJson(rawText);
@@ -2437,8 +2629,10 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in diesem exakten Format:
 {"target": int, "targetP": ${exactProteinG}, "targetC": int, "targetF": int}`;
       
       const textContent = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_SMART,
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { response_mime_type: "application/json", temperature: 0.1 }
+        responseSchema: GEMINI_SCHEMAS.goals,
+        thinkingLevel: 'LOW'
       });
       const goals = parseGeminiJson(textContent);
       if (goals.target && goals.targetP && goals.targetC && goals.targetF) {
@@ -2543,8 +2737,10 @@ Tagebuch-Daten: ${JSON.stringify(days.sort((a, b) => a.date.localeCompare(b.date
 }))}`;
 
       const textContent = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_SMART,
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { response_mime_type: "application/json" }
+        responseSchema: GEMINI_SCHEMAS.coach,
+        thinkingLevel: 'MEDIUM'
       });
       setAiCoachResult(parseGeminiJson(textContent));
       triggerHaptic('success');
@@ -2643,6 +2839,7 @@ Tagebuch-Daten: ${JSON.stringify(days.sort((a, b) => a.date.localeCompare(b.date
     try {
       const prompt = `Welches einzelne Emoji passt am besten zum Lebensmittel oder Gericht "${name}"? Antworte NUR mit diesem einen Emoji ohne Text.`;
       const text = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_FAST,
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.1, maxOutputTokens: 15 }
       });
@@ -2748,7 +2945,7 @@ Tagebuch-Daten: ${JSON.stringify(days.sort((a, b) => a.date.localeCompare(b.date
         setSelectedFood(item);
         setAmount(initialAmount);
       } else {
-        showNotice("Produkt wurde leider nicht gefunden.", 'info');
+        setBarcodeNotFoundCode(code || 'Unbekannt');
       }
     } catch (e) {
       if (e?.name === 'AbortError') {
@@ -2796,8 +2993,11 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         }
       });
       const textContent = await callGemini(user.geminiApiKey, {
+        model: img ? GEMINI_MODEL_SMART : GEMINI_MODEL_FAST,
         contents,
-        generationConfig: { response_mime_type: "application/json", temperature: 0.2 }
+        responseSchema: GEMINI_SCHEMAS.food,
+        thinkingLevel: img ? 'LOW' : undefined,
+        generationConfig: img ? undefined : { temperature: 0.2 }
       });
       
       // Robustes Parsing: Falls Gemini z.B. Zahlen als Strings liefert, wandeln wir sie unten um
@@ -2867,7 +3067,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       setIsThinking(false);
     }
   };
-  const selectFood = food => {
+  const selectFood = (food, overrideAmount = null, overrideMode = null) => {
     triggerHaptic('light');
     const rawF = Number(food.baseFat ?? food.fat ?? 0);
     const rawSF = Number(food.baseSaturatedFat ?? food.saturatedFat ?? 0);
@@ -2884,7 +3084,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       unitName: uInfo ? uInfo.unitName : null,
       pieceWeight: uInfo ? uInfo.pieceWeight : null,
       portionWeight: food.portionWeight || food.estimatedPortionWeight || food.lastAmount || null,
-      preferredUnitMode: food.preferredUnitMode || null,
+      preferredUnitMode: overrideMode || food.preferredUnitMode || null,
       calories: Math.round(Number(food.baseCalories ?? food.calories ?? 0)),
       protein: Math.round((Number(food.baseProtein ?? food.protein ?? 0)) * 10) / 10,
       carbs: Math.round((Number(food.baseCarbs ?? food.carbs ?? 0)) * 10) / 10,
@@ -2893,8 +3093,99 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       saturatedFat: Math.round(rawSF * 10) / 10,
       unsaturatedFat: Math.round(rawUF * 10) / 10
     });
-    setAmount(getCleanDefaultAmount(food));
+    setAmount(overrideAmount !== null && overrideAmount > 0 ? overrideAmount : getCleanDefaultAmount(food));
   };
+
+  const quickAddFood = useCallback((food, overrideAmount = null, overrideMode = null) => {
+    if (!food) return;
+    triggerHaptic('success');
+    const safeAmount = Math.max(1, Number(overrideAmount !== null ? overrideAmount : getCleanDefaultAmount(food)) || 100);
+    const factor = safeAmount / 100;
+    const calVal = Math.max(0, parseDecimalInput(food.baseCalories ?? food.calories));
+    const pVal = Math.max(0, parseDecimalInput(food.baseProtein ?? food.protein));
+    const cVal = Math.max(0, parseDecimalInput(food.baseCarbs ?? food.carbs));
+    const sVal = Math.min(cVal, Math.max(0, parseDecimalInput(food.baseSugar ?? food.sugar)));
+    const fVal = Math.max(0, parseDecimalInput(food.baseFat ?? food.fat));
+    const sfVal = Math.min(fVal, Math.max(0, parseDecimalInput(food.baseSaturatedFat ?? food.saturatedFat)));
+    const rawUf = food.baseUnsaturatedFat !== undefined ? parseDecimalInput(food.baseUnsaturatedFat)
+      : (food.unsaturatedFat !== undefined ? parseDecimalInput(food.unsaturatedFat) : Math.max(0, Math.round((fVal - sfVal) * 10) / 10));
+    const ufVal = Math.min(Math.max(0, Math.round((fVal - sfVal) * 10) / 10), Math.max(0, rawUf));
+
+    const entryInfo = getEntryUnitInfo(food);
+    const unitInfo = entryInfo.unit;
+    const effectiveMode = overrideMode || ((unitInfo && entryInfo.defaultMode === 'unit') ? 'unit' : 'gram');
+    const rawPieceCount = unitInfo ? (safeAmount / unitInfo.pieceWeight) : null;
+    const pieceCount = rawPieceCount ? Math.round(rawPieceCount * 10) / 10 : null;
+    const countDisplay = pieceCount ? (Number.isInteger(pieceCount) ? pieceCount : pieceCount.toString().replace('.', ',')) : null;
+    const unitLabel = pluralizeUnit(unitInfo?.unitName || '', pieceCount);
+
+    const entryName = (food.name || 'Unbekannt').trim() || 'Unbekannt';
+    const entry = {
+      id: food.id || generateId(),
+      isRecipe: Boolean(food.isRecipe),
+      timestamp: Date.now(),
+      name: entryName,
+      instanceId: generateId(),
+      amount: safeAmount,
+      amountFactor: factor,
+      entryUnitMode: effectiveMode,
+      amountDisplay: effectiveMode === 'unit' && countDisplay
+        ? `${countDisplay} ${unitLabel} (${Math.round(safeAmount)}g)`
+        : `${Math.round(safeAmount)}g`,
+      unitName: unitInfo?.unitName || null,
+      pieceWeight: unitInfo?.pieceWeight || null,
+      portionWeight: unitInfo?.isPortionFallback ? unitInfo.pieceWeight : (food.portionWeight || null),
+      emoji: food.emoji || '🍽️',
+      isBarcode: food.isBarcode,
+      image: food.isAi ? null : food.image,
+      calories: calVal * factor,
+      protein: pVal * factor,
+      carbs: cVal * factor,
+      sugar: sVal * factor,
+      fat: fVal * factor,
+      saturatedFat: sfVal * factor,
+      unsaturatedFat: ufVal * factor,
+      baseCalories: calVal,
+      baseProtein: pVal,
+      baseCarbs: cVal,
+      baseSugar: sVal,
+      baseFat: fVal,
+      baseSaturatedFat: sfVal,
+      baseUnsaturatedFat: ufVal
+    };
+
+    setDailyLog(prev => ({
+      ...prev,
+      items: [...(prev.items || []), entry]
+    }));
+
+    const normName = entryName.toLowerCase();
+    setItemHistory(prev => {
+      const safePrev = Array.isArray(prev) ? prev : [];
+      const existingMatches = safePrev.filter(i => String(i?.name || '').trim().toLowerCase() === normName);
+      const prevCount = existingMatches.reduce((sum, i) => sum + (Number(i?.count) || 1), 0);
+      const filtered = safePrev.filter(i => i && String(i?.name || '').trim().toLowerCase() !== normName);
+      return [{
+        ...entry,
+        lastAmount: safeAmount,
+        id: generateId(),
+        count: prevCount + 1
+      }, ...filtered].slice(0, 50);
+    });
+    setHiddenSavedFoods(prev => (Array.isArray(prev) ? prev : []).filter(n => n !== normName));
+
+    undoPausedRef.current = false;
+    setUndoToast({
+      id: Date.now(),
+      kind: 'quickAdd',
+      item: entry,
+      date: selectedDate,
+      index: 0,
+      label: `${entry.emoji} ${entry.name} (+${Math.round(entry.calories)} kcal)`
+    });
+    announceStatus(`${entry.name} hinzugefügt`, true);
+    scheduleUndoDismiss();
+  }, [selectedDate, setDailyLog, setItemHistory, announceStatus, scheduleUndoDismiss]);
   const openEdit = item => {
     triggerHaptic('light');
     const rawF = Number(item.baseFat ?? 0);
@@ -3191,7 +3482,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         >
           <div className="apple-sheet !pb-3 px-4 py-3 rounded-[1.5rem] flex items-center justify-between gap-3 border border-white/15">
             <div className="min-w-0 flex-1 text-xs font-semibold text-slate-200 truncate">
-              „${undoToast.label}“ gelöscht
+              ${undoToast.label}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -3214,6 +3505,67 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         </div>
       `}
     </div>
+    ${barcodeNotFoundCode && html`
+      <div className="fixed inset-0 bg-slate-950/85 z-[560] backdrop-blur-md flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200" onClick=${() => setBarcodeNotFoundCode(null)}>
+        <div className="w-full max-w-sm apple-sheet rounded-[2.2rem] p-6 space-y-4 text-center animate-apple-sheet" onClick=${e => e.stopPropagation()}>
+          <${SheetGrabber} onClose=${() => setBarcodeNotFoundCode(null)}/>
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-2xl">
+            🔍
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-bold tracking-tight text-white">Produkt nicht gefunden</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Barcode <span className="font-mono text-slate-300">${barcodeNotFoundCode}</span> ist nicht in OpenFoodFacts hinterlegt. Fotografiere einfach die Nährwerttabelle oder lege das Produkt manuell an.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
+            <button
+              type="button"
+              onClick=${() => {
+                triggerHaptic('light');
+                setBarcodeNotFoundCode(null);
+                if (ensureApiKey()) {
+                  setAiDesc('Nährwerttabelle vom Etikett ablesen (Werte pro 100g)');
+                  if (aiFileRef.current) aiFileRef.current.click();
+                }
+              }}
+              className="w-full py-3.5 apple-btn-primary text-slate-950 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+            >
+              <${CameraIcon} size=${16}/> Nährwerttabelle abfotografieren (KI)
+            </button>
+            <button
+              type="button"
+              onClick=${() => {
+                triggerHaptic('light');
+                setBarcodeNotFoundCode(null);
+                setSelectedFood({
+                  name: '',
+                  calories: 0,
+                  protein: 0,
+                  carbs: 0,
+                  sugar: 0,
+                  fat: 0,
+                  saturatedFat: 0,
+                  emoji: '🍽️',
+                  isManual: true
+                });
+                setAmount(100);
+              }}
+              className="w-full py-3 bg-slate-800/90 border border-white/10 text-slate-100 rounded-2xl font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+            >
+              <${PlusIcon} size=${15} className="text-brand-400"/> Manuell anlegen
+            </button>
+            <button
+              type="button"
+              onClick=${() => { triggerHaptic('light'); setBarcodeNotFoundCode(null); }}
+              className="w-full py-2 text-slate-400 hover:text-white font-semibold text-xs"
+            >
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      </div>
+    `}
     ${confirmDialog && html`
       <div className="fixed inset-0 bg-slate-950/85 z-[565] backdrop-blur-md flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200" onClick=${() => setConfirmDialog(null)}>
         <div className="w-full max-w-sm apple-sheet rounded-[2.2rem] p-6 space-y-4 text-center animate-apple-sheet" onClick=${e => e.stopPropagation()}>
@@ -3402,7 +3754,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
             onClick=${() => duplicateDiaryItem(showDetails)}
             className="flex-1 py-3.5 px-3 bg-slate-800/90 border border-white/10 text-slate-100 rounded-2xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap"
           >
-            <${CopyIcon} size=${15} className="text-brand-400"/> Nochmal
+            <${CopyIcon} size=${15} className="text-brand-400"/> ${selectedDate !== getLocalToday() ? 'Nach heute' : 'Nochmal'}
           </button>
           <button
             type="button"
@@ -3575,6 +3927,35 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
               </button>
             </div>
           `}
+          <div className="grid grid-cols-4 gap-1.5 pt-0.5 tabular-nums">
+            ${isUnitMode ? [
+              { label: '½', val: 0.5 },
+              { label: '1', val: 1 },
+              { label: '2', val: 2 },
+              { label: '3', val: 3 }
+            ].map(p => {
+              const targetG = Math.round(p.val * unitInfo.pieceWeight * 10) / 10;
+              const isAct = Math.abs((Number(amount) || 0) - targetG) < 0.6;
+              return html`
+                <button
+                  key=${p.label}
+                  type="button"
+                  onClick=${() => { triggerHaptic('light'); setUnitInputRaw(null); setAmount(targetG); }}
+                  className=${`py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/20 border-brand-400/50 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
+                >${p.label}</button>
+              `;
+            }) : [50, 100, 150, 250].map(g => {
+              const isAct = Math.abs((Number(amount) || 0) - g) < 0.6;
+              return html`
+                <button
+                  key=${g}
+                  type="button"
+                  onClick=${() => { triggerHaptic('light'); setAmount(g); }}
+                  className=${`py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/20 border-brand-400/50 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
+                >${g}g</button>
+              `;
+            })}
+          </div>
         </div>
 
           <div className="w-full max-w-[310px] mx-auto bg-slate-900/60 rounded-2xl border border-white/5 overflow-hidden grid grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)_minmax(0,0.86fr)] tabular-nums">
@@ -3725,7 +4106,28 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       setSelectedDate(addDaysToDateStr(selectedDate, dx < 0 ? 1 : -1));
     }
   }}
-><div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-brand-500/10 blur-3xl -z-10"/><div className="flex flex-col items-center mb-4"><${ProgressRing} consumed=${totals.kcal} burned=${totals.burnedKcal} target=${user.target}/></div><div className="space-y-2.5 w-full"><div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner"><${MacroBar} label="💪🏼 Protein" value=${totals.p} target=${user.targetP} color="bg-fuchsia-400"/></div><div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🍞 Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400"/><div className="pt-2 border-t border-white/10"><${SubMacroRow} label="🍭 Zucker" value=${totals.s} color=${totals.s >= 50 ? "text-rose-500" : "text-blue-500"} valueSuffix=${totals.s >= 50 ? "⚠️" : null} animate=${totals.s >= 50}/></div></div><div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🥑 Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400"/><div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3"><${SubMacroRow} label="🧈 gesättigt" value=${totals.sf} color="text-amber-600"/><${SubMacroRow} label="🌱 ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div></div></div>
+><div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-brand-500/10 blur-3xl -z-10"/><div className="flex flex-col items-center mb-4"><${ProgressRing} consumed=${totals.kcal} burned=${totals.burnedKcal} target=${user.target}/></div><div
+  onClick=${() => { triggerHaptic('light'); setShowRemainingMacros(v => !v); }}
+  role="button"
+  tabIndex="0"
+  onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerHaptic('light'); setShowRemainingMacros(v => !v); } }}
+  title="Tippen um zwischen Gegessen und Übrig zu wechseln"
+  className="space-y-2.5 w-full cursor-pointer select-none"
+>${(() => {
+  const sugarLimit = Number(user.targetS) || 50;
+  const sugarExceeded = totals.s >= sugarLimit;
+  const sugarRem = Math.round(sugarLimit - totals.s);
+  return html`
+    <div className="flex items-center justify-end px-1 -mb-1">
+      <span className="text-[9px] font-bold text-slate-500 tracking-wide">
+        ${showRemainingMacros ? 'Ansicht: Übrig · tippen für Gegessen' : 'Tippen für Rest-Makros'}
+      </span>
+    </div>
+    <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner"><${MacroBar} label="💪🏼 Protein" value=${totals.p} target=${user.targetP} color="bg-fuchsia-400" showRemaining=${showRemainingMacros}/></div>
+    <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🍞 Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><div className="pt-2 border-t border-white/10"><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? '🍭 Zucker drüber' : '🍭 Zucker übrig') : `🍭 Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-500" : "text-blue-500"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div></div>
+    <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🥑 Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3"><${SubMacroRow} label="🧈 gesättigt" value=${totals.sf} color="text-amber-600"/><${SubMacroRow} label="🌱 ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div>
+  `;
+})()}</div></div>
 <div className="fixed inset-x-0 bottom-0 max-w-md mx-auto z-[100] pointer-events-none px-6 flex justify-end" style=${{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
   <button type="button" aria-label="Essen tracken" onClick=${() => { triggerHaptic('light'); setView('addFood'); }} className="pointer-events-auto w-16 h-16 apple-btn-primary text-slate-950 rounded-[2rem] flex items-center justify-center active:scale-90 transition-transform touch-manipulation">
     <${PlusIcon} size=${30} strokeWidth=${3} />
@@ -3868,22 +4270,33 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 text-right pl-2 flex flex-col items-end justify-center tabular-nums">
-                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${rKcal} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                    <span className="text-fuchsia-400">P ${rP}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-blue-400">K ${rC}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-amber-400">F ${rF}g</span>
-                  </div>
-                  ${totalMacroG > 0 && html`
-                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                      ${rP > 0 && html`<div style=${{ flex: rP }} className="bg-fuchsia-400 h-full"/>`}
-                      ${rC > 0 && html`<div style=${{ flex: rC }} className="bg-blue-400 h-full"/>`}
-                      ${rF > 0 && html`<div style=${{ flex: rF }} className="bg-amber-400 h-full"/>`}
+                <div className="shrink-0 flex items-center gap-2.5 pl-1">
+                  <div className="text-right flex flex-col items-end justify-center tabular-nums">
+                    <div className="text-sm font-black text-brand-400 whitespace-nowrap">${rKcal} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                    <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                      <span className="text-fuchsia-400">P ${rP}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-blue-400">K ${rC}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-amber-400">F ${rF}g</span>
                     </div>
-                  `}
+                    ${totalMacroG > 0 && html`
+                      <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                        ${rP > 0 && html`<div style=${{ flex: rP }} className="bg-fuchsia-400 h-full"/>`}
+                        ${rC > 0 && html`<div style=${{ flex: rC }} className="bg-blue-400 h-full"/>`}
+                        ${rF > 0 && html`<div style=${{ flex: rF }} className="bg-amber-400 h-full"/>`}
+                      </div>
+                    `}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label=${`${rec.name} direkt hinzufügen`}
+                    title="Direkt hinzufügen"
+                    onClick=${e => { e.stopPropagation(); quickAddFood({ ...rec, isRecipe: true }, rWeight, 'unit'); }}
+                    className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
+                  >
+                    <${PlusIcon} size=${16} strokeWidth=${2.8}/>
+                  </button>
                 </div>
               </div>
             </${SwipeableItem}>
@@ -3919,22 +4332,33 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                   </div>
                 </div>
               </div>
-              <div className="shrink-0 text-right pl-2 flex flex-col items-end justify-center tabular-nums">
-                <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                  <span className="text-fuchsia-400">P ${portionP}g</span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-blue-400">K ${portionC}g</span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-amber-400">F ${portionF}g</span>
-                </div>
-                ${totalMacroG > 0 && html`
-                  <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                    ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
-                    ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
-                    ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+              <div className="shrink-0 flex items-center gap-2.5 pl-1">
+                <div className="text-right flex flex-col items-end justify-center tabular-nums">
+                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                    <span className="text-fuchsia-400">P ${portionP}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-blue-400">K ${portionC}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-amber-400">F ${portionF}g</span>
                   </div>
-                `}
+                  ${totalMacroG > 0 && html`
+                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                      ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
+                      ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
+                      ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+                    </div>
+                  `}
+                </div>
+                <button
+                  type="button"
+                  aria-label=${`${item.name} direkt hinzufügen`}
+                  title="Direkt hinzufügen"
+                  onClick=${e => { e.stopPropagation(); quickAddFood(item, portionWeight); }}
+                  className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
+                >
+                  <${PlusIcon} size=${16} strokeWidth=${2.8}/>
+                </button>
               </div>
             </div>
           </${SwipeableItem}>
@@ -3948,17 +4372,26 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       </div>
       <div className="space-y-2.5">
         ${searchResults.map(f => {
-          const portionWeight = getCleanDefaultAmount(f);
+          const entryU = getEntryUnitInfo(f).unit;
+          let portionWeight = getCleanDefaultAmount(f);
+          let overrideMode = null;
+          if (parsedSearch.qtyValue && parsedSearch.qtyType === 'gram') {
+            portionWeight = parsedSearch.qtyValue;
+            overrideMode = 'gram';
+          } else if (parsedSearch.qtyValue && parsedSearch.qtyType === 'unit' && entryU && entryU.pieceWeight > 0) {
+            portionWeight = Math.round(parsedSearch.qtyValue * entryU.pieceWeight * 10) / 10;
+            overrideMode = 'unit';
+          }
           const portionCalories = Math.round((Number(f.baseCalories ?? f.calories ?? 0)) * (portionWeight / 100));
           const portionP = Math.round((Number(f.baseProtein ?? f.protein ?? 0)) * (portionWeight / 100));
           const portionC = Math.round((Number(f.baseCarbs ?? f.carbs ?? 0)) * (portionWeight / 100));
           const portionF = Math.round((Number(f.baseFat ?? f.fat ?? 0)) * (portionWeight / 100));
           const totalMacroG = portionP + portionC + portionF;
-          const portionDisplay = formatFoodAmountDisplay({ ...f, amount: portionWeight, amountDisplay: null });
+          const portionDisplay = formatFoodAmountDisplay({ ...f, amount: portionWeight, amountDisplay: null, entryUnitMode: overrideMode || f.entryUnitMode });
           return html`
             <${SwipeableItem}
               key=${f.id || f.name}
-              onSelect=${() => selectFood(f)}
+              onSelect=${() => selectFood(f, parsedSearch.qtyValue ? portionWeight : null, overrideMode)}
               onDelete=${() => {
                 if (f.isRecipe) {
                   setRecipes(prev => prev.filter(r => r.id !== f.id));
@@ -3977,27 +4410,38 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                       <span>${f.name}</span>
                       ${f.isRecipe ? html`<span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20">Rezept</span>` : ''}
                     </div>
-                    <div className="text-[11px] font-bold text-slate-200 truncate mt-0.5">
+                    <div className=${`text-[11px] font-bold truncate mt-0.5 ${overrideMode ? 'text-brand-300' : 'text-slate-200'}`}>
                       ${portionDisplay}
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 text-right pl-2 flex flex-col items-end justify-center tabular-nums">
-                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                    <span className="text-fuchsia-400">P ${portionP}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-blue-400">K ${portionC}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-amber-400">F ${portionF}g</span>
-                  </div>
-                  ${totalMacroG > 0 && html`
-                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                      ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
-                      ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
-                      ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+                <div className="shrink-0 flex items-center gap-2.5 pl-1">
+                  <div className="text-right flex flex-col items-end justify-center tabular-nums">
+                    <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                    <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                      <span className="text-fuchsia-400">P ${portionP}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-blue-400">K ${portionC}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-amber-400">F ${portionF}g</span>
                     </div>
-                  `}
+                    ${totalMacroG > 0 && html`
+                      <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                        ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
+                        ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
+                        ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+                      </div>
+                    `}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label=${`${f.name} direkt hinzufügen`}
+                    title="Direkt hinzufügen"
+                    onClick=${e => { e.stopPropagation(); quickAddFood(f, portionWeight, overrideMode); }}
+                    className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
+                  >
+                    <${PlusIcon} size=${16} strokeWidth=${2.8}/>
+                  </button>
                 </div>
               </div>
             </${SwipeableItem}>
@@ -4536,174 +4980,224 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
     triggerHaptic('light');
     setShowAiModal(false);
     setAiImage(null);
-  }} className="w-full py-2 text-slate-400 font-semibold text-xs">Abbrechen</button></div></div>`}${view === 'profile' && html`<div className="animate-in slide-in-from-right duration-300"><div className="flex items-center gap-4 mb-5 mt-2"><button onClick=${() => { triggerHaptic('light'); setView('dashboard'); }} className="p-3.5 glass-card rounded-2xl active:scale-90 transition-all"><${ArrowLeftIcon} size=${22}/></button><h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Ziele</h2></div><div className="glass-card p-6 sm:p-8 rounded-[2.5rem] space-y-6 shadow-2xl border border-white/10">
-  
-    <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 mb-3"><span>🤖</span> KI-Ziele-Assistent</h4>
-    <div className="grid grid-cols-2 gap-3">
-      <div className="space-y-1">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Alter</label>
-        <input type="number" inputMode="numeric" value=${aiGoalForm.age === 0 || !aiGoalForm.age ? '' : aiGoalForm.age} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, age: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs"/>
-      </div>
-      <div className="space-y-1">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Geschlecht</label>
-        <select value=${aiGoalForm.gender} onChange=${e => setAiGoalForm({...aiGoalForm, gender: e.target.value})} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs appearance-none">
-          <option value="männlich">männlich</option><option value="weiblich">weiblich</option>
-        </select>
-      </div>
-      <div className="space-y-1">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Größe (cm)</label>
-        <input type="number" inputMode="numeric" value=${aiGoalForm.height === 0 || !aiGoalForm.height ? '' : aiGoalForm.height} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, height: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs"/>
-      </div>
-      <div className="space-y-1">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Gewicht (kg)</label>
-        <input type="number" inputMode="decimal" value=${aiGoalForm.weight === 0 || !aiGoalForm.weight ? '' : aiGoalForm.weight} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, weight: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs"/>
-      </div>
-      <div className="space-y-1 col-span-2">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Aktivität / Sport</label>
-        <textarea value=${aiGoalForm.activity} onChange=${e => setAiGoalForm({...aiGoalForm, activity: e.target.value})} rows="2" className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs resize-none" placeholder="Beschreibe deinen Alltag & Sport..."></textarea>
-      </div>
-      <div className="space-y-1 col-span-2">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Ziel</label>
-        <select value=${aiGoalForm.goal} onChange=${e => setAiGoalForm({...aiGoalForm, goal: e.target.value})} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs appearance-none">
-          <option value="abnehmen">Abnehmen (Defizit)</option>
-          <option value="Abnehmen & Muskelaufbau gleichzeitig">Abnehmen & Muskelaufbau (Recomp)</option>
-          <option value="Gewicht halten">Gewicht halten</option>
-          <option value="Muskelaufbau">Muskelaufbau (Überschuss)</option>
-        </select>
-      </div>
-      <div className="space-y-1 col-span-2">
-        <label className="text-[9px] font-black text-slate-500 uppercase">Ziel-Zeitraum (in Monaten)</label>
-        <input type="number" inputMode="numeric" value=${aiGoalForm.months === 0 || !aiGoalForm.months ? '' : aiGoalForm.months} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, months: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/5 rounded-lg text-white outline-none text-xs"/>
-      </div>
-    </div>
-    <button onClick=${calculateGoalsViaAi} className="w-full py-3.5 apple-btn-primary text-slate-950 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all duration-200">
-      ${isAiGoalLoading ? html`<${LoaderIcon} size=${16}/>` : html`<${SparklesIcon} size=${16}/> Ziele via KI berechnen`}
-    </button>
-
-  <div className="border-b border-white/10 my-4"></div>
-
-  <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 mb-3"><span>🎯</span> Nährwerte</h4>
-  <div className="grid grid-cols-2 gap-3">
-    <${GoalInput} label="🔥 Energie (kcal)" value=${user.target} color="text-brand-400" onChange=${v => setUser({
-      ...user,
-      target: v
-    })}/>
-    <${GoalInput} label="💪🏼 Protein (g)" value=${user.targetP} color="text-fuchsia-400" onChange=${v => setUser({
-      ...user,
-      targetP: v
-    })}/>
-    <${GoalInput} label="🍞 Kohlenhydrate (g)" value=${user.targetC} color="text-blue-400" onChange=${v => setUser({
-      ...user,
-      targetC: v
-    })}/>
-    <${GoalInput} label="🥑 Fett (g)" value=${user.targetF} color="text-amber-400" onChange=${v => setUser({
-      ...user,
-      targetF: v
-    })}/>
-  </div><div className="pt-8 border-t border-white/5 space-y-2"><label className="text-[10px] font-black text-brand-400 uppercase tracking-widest block mb-2 px-1">Gemini API Key</label><input type="password" value=${user.geminiApiKey} onChange=${e => setUser({
-    ...user,
-    geminiApiKey: e.target.value
-  })} className="w-full p-4 bg-slate-800 rounded-2xl font-mono text-xs border border-white/5 text-white shadow-inner"/></div><button onClick=${() => {
-    triggerHaptic('light');
-    setConfirmDialog({
-      emoji: '⚠️',
-      title: 'App zurücksetzen?',
-      message: 'Alle Tagebucheinträge, Rezepte, Ziele und dein API Key werden dauerhaft von diesem Gerät gelöscht.',
-      confirmLabel: 'Alles zurücksetzen',
-      destructive: true,
-      onConfirm: () => {
-        localStorage.clear();
-        window.location.reload();
-      }
-    });
-  }} className="w-full bg-rose-500/8 border border-rose-500/20 text-rose-400 py-3.5 rounded-2xl font-bold text-xs mt-4 active:bg-rose-500/15 transition-all">App zurücksetzen</button>
-  <div className="flex gap-3 mt-4">
-    <button onClick=${() => {
-      triggerHaptic('light');
-      const data = {
-        user: JSON.parse(localStorage.getItem('kTrackUser') || '{}'),
-        aiGoalForm: JSON.parse(localStorage.getItem('kTrackAiGoalForm') || '{}'),
-        history: JSON.parse(localStorage.getItem('kTrackHistory') || '[]'),
-        activityHistory: JSON.parse(localStorage.getItem('kTrackActivityHistory') || '[]'),
-        logs: JSON.parse(localStorage.getItem('kTrackAllLogs') || '{}'),
-        recipes: JSON.parse(localStorage.getItem('kTrackRecipes') || '[]'),
-        hiddenFoods: JSON.parse(localStorage.getItem('kTrackHiddenFoods') || '[]'),
-      };
-      const oldLogRaw = localStorage.getItem('kTrackLog');
-      if (oldLogRaw && oldLogRaw !== "null") data.oldLog = JSON.parse(oldLogRaw);
-      
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kalorien_backup_${getLocalToday()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      triggerSuccessToast('Backup exportiert');
-    }} className="flex-1 bg-slate-800/50 border border-white/10 text-white py-3.5 rounded-2xl font-bold text-xs active:bg-slate-800 transition-all">Exportieren</button>
-    <button onClick=${() => {
-      triggerHaptic('light');
-      document.getElementById('import-file').click();
-    }} className="flex-1 bg-slate-800/50 border border-white/10 text-white py-3.5 rounded-2xl font-bold text-xs active:bg-slate-800 transition-all">Importieren</button>
-    <input type="file" id="import-file" accept=".json" className="hidden" onChange=${(e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const data = JSON.parse(ev.target.result);
-          if (!data || typeof data !== 'object') throw new Error('Ungültige Struktur');
-          const dayCount = data.logs && typeof data.logs === 'object' ? Object.keys(data.logs).length : 0;
-          const recipeCount = Array.isArray(data.recipes) ? data.recipes.length : 0;
-          setConfirmDialog({
-            emoji: '📦',
-            title: 'Backup importieren?',
-            message: `Enthält ${dayCount} Tage und ${recipeCount} Rezepte. Bestehende Einträge werden ersetzt (dein hinterlegter API Key bleibt geschützt, falls das Backup keinen enthält).`,
-            confirmLabel: 'Backup laden',
-            destructive: false,
-            onConfirm: () => {
-              if (data.user) {
-                const currentKey = String(user?.geminiApiKey || '').trim();
-                const importedKey = String(data.user?.geminiApiKey || '').trim();
-                const mergedUser = (!importedKey && currentKey) ? { ...data.user, geminiApiKey: currentKey } : data.user;
-                localStorage.setItem('kTrackUser', JSON.stringify(mergedUser));
-              }
-              if (data.aiGoalForm) localStorage.setItem('kTrackAiGoalForm', JSON.stringify(data.aiGoalForm));
-              if (data.history) localStorage.setItem('kTrackHistory', JSON.stringify(data.history));
-              if (data.activityHistory) localStorage.setItem('kTrackActivityHistory', JSON.stringify(data.activityHistory));
-              if (data.logs) localStorage.setItem('kTrackAllLogs', JSON.stringify(data.logs));
-              if (data.recipes) localStorage.setItem('kTrackRecipes', JSON.stringify(data.recipes));
-              if (data.hiddenFoods) localStorage.setItem('kTrackHiddenFoods', JSON.stringify(data.hiddenFoods));
-              triggerSuccessToast('Backup importiert – lade neu...');
-              setTimeout(() => window.location.reload(), 650);
-            }
-          });
-        } catch(err) {
-          showNotice("Fehler beim Import: Ungültige Backup-Datei.", 'error');
-        }
-      };
-      reader.readAsText(file);
-    }}/>
+  }} className="w-full py-2 text-slate-400 font-semibold text-xs">Abbrechen</button></div></div>`}${view === 'profile' && html`<div className="animate-in slide-in-from-right duration-300 space-y-4">
+  <div className="flex items-center gap-4 mb-2 mt-2">
+    <button onClick=${() => { triggerHaptic('light'); setView('dashboard'); }} className="p-3 glass-card rounded-2xl active:scale-90 transition-all"><${ArrowLeftIcon} size=${20}/></button>
+    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Ziele & Profil</h2>
   </div>
-  <div className="pt-4 border-t border-white/5 space-y-2.5">
-    <div className="flex items-center justify-between px-1">
-      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">App & Version</span>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.2 Live</span>
+
+  <!-- Karte 1: Tagesziele (inkl. Zucker-Ziel) -->
+  <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
+    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>🎯</span> Tagesziele</h4>
+    <div className="grid grid-cols-2 gap-3">
+      <${GoalInput} label="🔥 Energie (kcal)" value=${user.target} color="text-brand-400" onChange=${v => setUser({ ...user, target: v })}/>
+      <${GoalInput} label="💪🏼 Protein (g)" value=${user.targetP} color="text-fuchsia-400" onChange=${v => setUser({ ...user, targetP: v })}/>
+      <${GoalInput} label="🍞 Kohlenhydrate (g)" value=${user.targetC} color="text-blue-400" onChange=${v => setUser({ ...user, targetC: v })}/>
+      <${GoalInput} label="🥑 Fett (g)" value=${user.targetF} color="text-amber-400" onChange=${v => setUser({ ...user, targetF: v })}/>
+    </div>
+    <div className="pt-1">
+      <${GoalInput} label="🍭 Max. Zucker (g)" value=${user.targetS ?? 50} color="text-blue-400" onChange=${v => setUser({ ...user, targetS: v })}/>
+    </div>
+  </div>
+
+  <!-- Karte 2: KI-Ziele-Assistent (einklappbare Accordion-Karte) -->
+  <details className="apple-accordion glass-card rounded-[2.2rem] border border-white/10 overflow-hidden">
+    <summary className="px-5 py-4 sm:px-6 flex items-center gap-3 select-none">
+      <${ChevronDownIcon} size=${18} className="accordion-chevron text-brand-400 shrink-0"/>
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-bold text-white">✨ Ziele mit KI berechnen</span>
+        <span className="block text-[11px] text-slate-400 mt-0.5">Körperdaten & Aktivität anpassen</span>
+      </span>
+    </summary>
+    <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-1 space-y-4 border-t border-white/5">
+      <div className="grid grid-cols-2 gap-3 pt-3">
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Alter</label>
+          <input type="number" inputMode="numeric" value=${aiGoalForm.age === 0 || !aiGoalForm.age ? '' : aiGoalForm.age} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, age: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold tabular-nums"/>
+        </div>
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Geschlecht</label>
+          <select value=${aiGoalForm.gender} onChange=${e => setAiGoalForm({...aiGoalForm, gender: e.target.value})} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold appearance-none">
+            <option value="männlich">männlich</option><option value="weiblich">weiblich</option>
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Größe (cm)</label>
+          <input type="number" inputMode="numeric" value=${aiGoalForm.height === 0 || !aiGoalForm.height ? '' : aiGoalForm.height} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, height: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold tabular-nums"/>
+        </div>
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Gewicht (kg)</label>
+          <input type="number" inputMode="decimal" value=${aiGoalForm.weight === 0 || !aiGoalForm.weight ? '' : aiGoalForm.weight} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, weight: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold tabular-nums"/>
+        </div>
+        <div className="space-y-1 col-span-2">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Aktivität / Sport</label>
+          <textarea value=${aiGoalForm.activity} onChange=${e => setAiGoalForm({...aiGoalForm, activity: e.target.value})} rows="2" className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs resize-none" placeholder="Beschreibe deinen Alltag & Sport..."></textarea>
+        </div>
+        <div className="space-y-1 col-span-2">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Ziel</label>
+          <select value=${aiGoalForm.goal} onChange=${e => setAiGoalForm({...aiGoalForm, goal: e.target.value})} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold appearance-none">
+            <option value="abnehmen">Abnehmen (Defizit)</option>
+            <option value="Abnehmen & Muskelaufbau gleichzeitig">Abnehmen & Muskelaufbau (Recomp)</option>
+            <option value="Gewicht halten">Gewicht halten</option>
+            <option value="Muskelaufbau">Muskelaufbau (Überschuss)</option>
+          </select>
+        </div>
+        <div className="space-y-1 col-span-2">
+          <label className="text-[10px] font-bold text-slate-400 uppercase">Ziel-Zeitraum (in Monaten)</label>
+          <input type="number" inputMode="numeric" value=${aiGoalForm.months === 0 || !aiGoalForm.months ? '' : aiGoalForm.months} placeholder="0" onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => { const val = e.target.value.replace(/^0+(?=\d)/, ''); setAiGoalForm({...aiGoalForm, months: val === '' ? 0 : Number(val)}); }} className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-white outline-none text-xs font-semibold tabular-nums"/>
+        </div>
+      </div>
+      <button onClick=${calculateGoalsViaAi} disabled=${isAiGoalLoading} className="w-full py-3.5 apple-btn-primary text-slate-950 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all duration-200">
+        ${isAiGoalLoading ? html`<${LoaderIcon} size=${16}/>` : html`<${SparklesIcon} size=${16}/> Ziele via KI berechnen`}
+      </button>
+    </div>
+  </details>
+
+  <!-- Karte 3: KI & API-Key -->
+  <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-3.5 border border-white/10">
+    <div className="flex items-center justify-between gap-2">
+      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>🔑</span> KI & API-Key</h4>
+      ${String(user?.geminiApiKey || '').trim() ? html`
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"/> Verbunden
+        </span>
+      ` : html`
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-500/12 border border-amber-500/25 px-2.5 py-0.5 rounded-full">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400"/> Fehlt
+        </span>
+      `}
+    </div>
+    <div className="relative">
+      <input
+        type=${showApiKey ? 'text' : 'password'}
+        placeholder="Google Gemini API Key einfügen..."
+        value=${user.geminiApiKey || ''}
+        onChange=${e => setUser({ ...user, geminiApiKey: e.target.value })}
+        className="w-full p-3.5 pr-12 bg-slate-900/90 rounded-2xl font-mono text-xs border border-white/10 text-white outline-none focus:ring-2 focus:ring-brand-500/60 shadow-inner"
+      />
+      <button
+        type="button"
+        onClick=${() => { triggerHaptic('light'); setShowApiKey(v => !v); }}
+        aria-label=${showApiKey ? 'API Key verbergen' : 'API Key anzeigen'}
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white rounded-xl active:scale-90 transition-all"
+      >
+        ${showApiKey ? html`<${EyeOffIcon} size=${18}/>` : html`<${EyeIcon} size=${18}/>`}
+      </button>
+    </div>
+    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 px-0.5">
+      <span className="truncate">Flash-Lite 3.5 · 4 Hydrogen</span>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="shrink-0 font-bold text-brand-400 hover:text-brand-300 underline underline-offset-2">
+        Key erstellen ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Karte 4: Backup & App -->
+  <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
+    <div className="flex items-center justify-between">
+      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💾</span> Backup & App</h4>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.3 Live</span>
+    </div>
+    <div className="flex gap-3">
+      <button onClick=${() => {
+        triggerHaptic('light');
+        const data = {
+          user: JSON.parse(localStorage.getItem('kTrackUser') || '{}'),
+          aiGoalForm: JSON.parse(localStorage.getItem('kTrackAiGoalForm') || '{}'),
+          history: JSON.parse(localStorage.getItem('kTrackHistory') || '[]'),
+          activityHistory: JSON.parse(localStorage.getItem('kTrackActivityHistory') || '[]'),
+          logs: JSON.parse(localStorage.getItem('kTrackAllLogs') || '{}'),
+          recipes: JSON.parse(localStorage.getItem('kTrackRecipes') || '[]'),
+          hiddenFoods: JSON.parse(localStorage.getItem('kTrackHiddenFoods') || '[]'),
+        };
+        const oldLogRaw = localStorage.getItem('kTrackLog');
+        if (oldLogRaw && oldLogRaw !== "null") data.oldLog = JSON.parse(oldLogRaw);
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kalorien_backup_${getLocalToday()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        triggerSuccessToast('Backup exportiert');
+      }} className="flex-1 bg-slate-800/60 border border-white/10 text-white py-3.5 rounded-2xl font-bold text-xs active:bg-slate-800 transition-all">Exportieren</button>
+      <button onClick=${() => {
+        triggerHaptic('light');
+        document.getElementById('import-file').click();
+      }} className="flex-1 bg-slate-800/60 border border-white/10 text-white py-3.5 rounded-2xl font-bold text-xs active:bg-slate-800 transition-all">Importieren</button>
+      <input type="file" id="import-file" accept=".json" className="hidden" onChange=${(e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (!data || typeof data !== 'object') throw new Error('Ungültige Struktur');
+            const dayCount = data.logs && typeof data.logs === 'object' ? Object.keys(data.logs).length : 0;
+            const recipeCount = Array.isArray(data.recipes) ? data.recipes.length : 0;
+            setConfirmDialog({
+              emoji: '📦',
+              title: 'Backup importieren?',
+              message: `Enthält ${dayCount} Tage und ${recipeCount} Rezepte. Bestehende Einträge werden ersetzt (dein hinterlegter API Key bleibt geschützt, falls das Backup keinen enthält).`,
+              confirmLabel: 'Backup laden',
+              destructive: false,
+              onConfirm: () => {
+                if (data.user) {
+                  const currentKey = String(user?.geminiApiKey || '').trim();
+                  const importedKey = String(data.user?.geminiApiKey || '').trim();
+                  const mergedUser = (!importedKey && currentKey) ? { ...data.user, geminiApiKey: currentKey } : data.user;
+                  localStorage.setItem('kTrackUser', JSON.stringify(mergedUser));
+                }
+                if (data.aiGoalForm) localStorage.setItem('kTrackAiGoalForm', JSON.stringify(data.aiGoalForm));
+                if (data.history) localStorage.setItem('kTrackHistory', JSON.stringify(data.history));
+                if (data.activityHistory) localStorage.setItem('kTrackActivityHistory', JSON.stringify(data.activityHistory));
+                if (data.logs) localStorage.setItem('kTrackAllLogs', JSON.stringify(data.logs));
+                if (data.recipes) localStorage.setItem('kTrackRecipes', JSON.stringify(data.recipes));
+                if (data.hiddenFoods) localStorage.setItem('kTrackHiddenFoods', JSON.stringify(data.hiddenFoods));
+                triggerSuccessToast('Backup importiert – lade neu...');
+                setTimeout(() => window.location.reload(), 650);
+              }
+            });
+          } catch(err) {
+            showNotice("Fehler beim Import: Ungültige Backup-Datei.", 'error');
+          }
+        };
+        reader.readAsText(file);
+      }}/>
     </div>
     <button 
       type="button" 
       onClick=${checkForAppUpdate} 
       disabled=${isCheckingUpdate}
-      className="w-full bg-brand-500/10 border border-brand-500/30 text-brand-400 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-brand-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg touch-manipulation"
+      className="w-full bg-brand-500/12 border border-brand-500/30 text-brand-300 py-3.5 rounded-2xl font-bold text-xs hover:bg-brand-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 touch-manipulation"
     >
       ${isCheckingUpdate ? html`<${LoaderIcon} size=${16}/> Suche nach Updates...` : html`🔄 Jetzt auf Updates prüfen`}
     </button>
-    <p className="text-[9px] text-slate-500 text-center px-1 leading-normal">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen löschen zu müssen.</p>
+    <p className="text-[10px] text-slate-500 text-center px-1 leading-normal">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen löschen zu müssen.</p>
   </div>
-  </div></div>`}${isScanning && html`<div className="fixed inset-0 bg-slate-950 z-[300] flex flex-col items-center justify-center p-6 backdrop-blur-3xl animate-in zoom-in duration-300"><div className="w-full max-w-md glass-card rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl"><div className="flex justify-between items-center p-8 bg-slate-900/50"><h3 className="font-black text-xl text-white flex items-center gap-3"><${BarcodeIcon} size=${24} className="text-brand-400"/> Scan</h3><div className="flex items-center gap-2"><button onClick=${toggleTorch} className=${`p-3 rounded-full transition-all ${isTorchOn ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.6)]' : 'bg-slate-800 text-slate-300'}`} title="Taschenlampe"><${FlashlightIcon} size=${18}/></button><button onClick=${stopBarcodeScan} className="p-2 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${XIcon} size=${20}/></button></div></div><div className="p-6"><div className="relative w-full aspect-square rounded-3xl overflow-hidden border-4 border-slate-900 shadow-inner cursor-pointer select-none touch-manipulation" onClick=${handleCameraTap}><div id="qr-reader" className="w-full h-full"/>${focusPoint && html`<div key=${focusPoint.id} className="absolute pointer-events-none z-30 animate-focus-reticle" style=${{ left: `${focusPoint.x}px`, top: `${focusPoint.y}px` }}><div className="w-16 h-16 border-2 border-brand-400 rounded-2xl flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.7)] relative"><div className="w-2 h-2 rounded-full bg-brand-400 shadow-[0_0_8px_rgba(168,85,247,1)]"></div></div></div>`}</div><p className="text-center text-[10px] font-black text-slate-500 uppercase tracking-widest mt-4">Tippe auf das Bild zum Fokussieren</p></div></div></div>`}
+
+  <!-- Gefahrenzone: sicher abgetrennt ganz unten -->
+  <div className="pt-2">
+    <button onClick=${() => {
+      triggerHaptic('light');
+      setConfirmDialog({
+        emoji: '⚠️',
+        title: 'App zurücksetzen?',
+        message: 'Alle Tagebucheinträge, Rezepte, Ziele und dein API Key werden dauerhaft von diesem Gerät gelöscht.',
+        confirmLabel: 'Alles zurücksetzen',
+        destructive: true,
+        onConfirm: () => {
+          localStorage.clear();
+          window.location.reload();
+        }
+      });
+    }} className="w-full bg-rose-500/8 border border-rose-500/20 text-rose-400 py-3.5 rounded-2xl font-bold text-xs active:bg-rose-500/15 transition-all">App komplett zurücksetzen</button>
+  </div>
+</div>`}${isScanning && html`<div className="fixed inset-0 bg-slate-950 z-[300] flex flex-col items-center justify-center p-6 backdrop-blur-3xl animate-in zoom-in duration-300"><div className="w-full max-w-md glass-card rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl"><div className="flex justify-between items-center p-8 bg-slate-900/50"><h3 className="font-black text-xl text-white flex items-center gap-3"><${BarcodeIcon} size=${24} className="text-brand-400"/> Scan</h3><div className="flex items-center gap-2"><button onClick=${toggleTorch} className=${`p-3 rounded-full transition-all ${isTorchOn ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.6)]' : 'bg-slate-800 text-slate-300'}`} title="Taschenlampe"><${FlashlightIcon} size=${18}/></button><button onClick=${stopBarcodeScan} className="p-2 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${XIcon} size=${20}/></button></div></div><div className="p-6"><div className="relative w-full aspect-square rounded-3xl overflow-hidden border-4 border-slate-900 shadow-inner cursor-pointer select-none touch-manipulation" onClick=${handleCameraTap}><div id="qr-reader" className="w-full h-full"/>${focusPoint && html`<div key=${focusPoint.id} className="absolute pointer-events-none z-30 animate-focus-reticle" style=${{ left: `${focusPoint.x}px`, top: `${focusPoint.y}px` }}><div className="w-16 h-16 border-2 border-brand-400 rounded-2xl flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.7)] relative"><div className="w-2 h-2 rounded-full bg-brand-400 shadow-[0_0_8px_rgba(168,85,247,1)]"></div></div></div>`}</div><p className="text-center text-[10px] font-black text-slate-500 uppercase tracking-widest mt-4">Tippe auf das Bild zum Fokussieren</p></div></div></div>`}
 
 ${showCalendarModal && (() => {
   const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
@@ -4715,27 +5209,58 @@ ${showCalendarModal && (() => {
   for (let i = 1; i <= daysInMonth; i++) days.push(i);
 
   const monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const todayStr = getLocalToday();
+  const baseGoalKcal = Number(user.target) || 2000;
+
+  const getDaySummary = (dateStr) => {
+    const items = allLogs[dateStr]?.items;
+    if (!Array.isArray(items) || items.length === 0) return null;
+    const foods = items.filter(i => !i.isActivity);
+    const acts = items.filter(i => i.isActivity);
+    const kcal = foods.reduce((s, i) => s + (Number(i.calories) || 0), 0);
+    const protein = foods.reduce((s, i) => s + (Number(i.protein) || 0), 0);
+    const burned = acts.reduce((s, i) => s + (Number(i.burnedCalories || i.calories) || 0), 0);
+    const effTarget = baseGoalKcal + burned;
+    const ratio = effTarget > 0 ? kcal / effTarget : 0;
+    let status = 'under';
+    if (ratio > 1.08) status = 'over';
+    else if (ratio >= 0.85) status = 'onTarget';
+    return { kcal, protein, burned, status };
+  };
+
+  let tracked7 = 0, sumKcal7 = 0, sumP7 = 0;
+  for (let i = 0; i < 7; i++) {
+    const dStr = addDaysToDateStr(todayStr, -i);
+    const info = getDaySummary(dStr);
+    if (info && info.kcal > 0) {
+      tracked7++;
+      sumKcal7 += info.kcal;
+      sumP7 += info.protein;
+    }
+  }
+  const avgKcal7 = tracked7 > 0 ? Math.round(sumKcal7 / tracked7) : 0;
+  const avgP7 = tracked7 > 0 ? Math.round(sumP7 / tracked7) : 0;
 
   return html`
     <div className="fixed inset-0 bg-slate-950/95 z-[400] backdrop-blur-xl animate-in fade-in duration-300" onClick=${() => { triggerHaptic('light'); setShowCalendarModal(false); }}/>
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-[410] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto">
       <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowCalendarModal(false); }}/>
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex justify-between items-center mb-1">
         <button onClick=${() => {
           triggerHaptic('light');
           if (calendarMonth === 0) { setCalendarMonth(11); setCalendarYear(calendarYear - 1); }
           else { setCalendarMonth(calendarMonth - 1); }
         }} className="p-3 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${ArrowLeftIcon} size=${16}/></button>
         <div className="flex flex-col items-center">
-          <h3 className="text-lg font-black text-white">${monthNames[calendarMonth]} ${calendarYear}</h3>
+          <h3 className="text-lg font-bold tracking-tight text-white">${monthNames[calendarMonth]} ${calendarYear}</h3>
           <button onClick=${() => {
             triggerHaptic('light');
             const now = new Date();
             setCalendarMonth(now.getMonth());
             setCalendarYear(now.getFullYear());
-            setSelectedDate(getLocalToday());
+            setSelectedDate(todayStr);
             setShowCalendarModal(false);
-          }} className="text-[10px] font-black uppercase tracking-wider text-brand-400 bg-brand-500/10 px-3 py-0.5 rounded-full hover:bg-brand-500/20 active:scale-95 transition-all mt-0.5">Heute</button>
+          }} className="text-[10px] font-bold text-brand-400 bg-brand-500/12 px-3 py-0.5 rounded-full hover:bg-brand-500/20 active:scale-95 transition-all mt-0.5">Heute</button>
         </div>
         <button onClick=${() => {
           triggerHaptic('light');
@@ -4744,26 +5269,38 @@ ${showCalendarModal && (() => {
         }} className="p-3 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${ArrowRightIcon} size=${16}/></button>
       </div>
       
-      <div className="grid grid-cols-7 gap-2 text-center mb-2">
-        ${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => html`<div key=${d} className="text-[10px] font-black text-slate-500 uppercase">${d}</div>`)}
+      <div className="grid grid-cols-7 gap-2 text-center">
+        ${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => html`<div key=${d} className="text-[10px] font-bold text-slate-500 uppercase">${d}</div>`)}
       </div>
       
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-2 tabular-nums">
         ${days.map((day, idx) => {
           if (!day) return html`<div key=${'empty-'+idx} className="aspect-square"/>`;
           const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const hasEntries = allLogs[dateStr] && allLogs[dateStr].items && allLogs[dateStr].items.length > 0;
+          const summary = getDaySummary(dateStr);
           const isSelected = selectedDate === dateStr;
-          const isToday = dateStr === getLocalToday();
+          const isToday = dateStr === todayStr;
           
           let baseClass = "relative aspect-square flex flex-col items-center justify-center rounded-2xl text-sm active:scale-90 transition-all border ";
-          
+          let dotClass = "";
           if (isSelected) {
-            baseClass += "bg-brand-500 text-slate-950 font-black border-brand-500 shadow-[0_0_15px_rgba(139,92,246,0.5)]";
-          } else if (hasEntries) {
-            baseClass += "bg-brand-500/20 text-brand-400 font-bold border-brand-500/30";
+            baseClass += "bg-brand-500 text-slate-950 font-black border-brand-400 shadow-[0_0_15px_rgba(139,92,246,0.5)]";
+            dotClass = "bg-slate-950";
+          } else if (summary) {
+            if (summary.status === 'onTarget') {
+              baseClass += "bg-emerald-500/15 text-emerald-300 font-bold border-emerald-500/30";
+              dotClass = "bg-emerald-400";
+            } else if (summary.status === 'over') {
+              baseClass += "bg-rose-500/15 text-rose-300 font-bold border-rose-500/30";
+              dotClass = "bg-rose-400";
+            } else {
+              baseClass += "bg-brand-500/18 text-brand-300 font-bold border-brand-500/30";
+              dotClass = "bg-brand-400";
+            }
           } else {
-            baseClass += "bg-slate-900/50 text-slate-400 font-bold border-white/5";
+            baseClass += isToday
+              ? "bg-slate-900/80 text-white font-bold border-brand-400/40"
+              : "bg-slate-900/50 text-slate-400 font-semibold border-white/5";
           }
           
           return html`
@@ -4773,10 +5310,31 @@ ${showCalendarModal && (() => {
               setShowCalendarModal(false);
             }} className=${baseClass}>
               <span>${day}</span>
-              ${isToday && html`<span className=${`absolute bottom-1 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-brand-400 shadow-[0_0_6px_rgba(167,139,250,0.8)]'}`}/>`}
+              ${(summary || isToday) && html`<span className=${`absolute bottom-1 w-1.5 h-1.5 rounded-full ${dotClass || 'bg-brand-400'}`}/>`}
             </button>
           `;
         })}
+      </div>
+
+      <div className="flex items-center justify-center gap-4 text-[10px] font-semibold text-slate-400 pt-0.5">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-400"/>Im Ziel</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-brand-400"/>Offen</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-400"/>Über Ziel</span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 bg-slate-900/80 rounded-2xl p-3 border border-white/8 text-center tabular-nums">
+        <div className="space-y-0.5">
+          <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Ø 7 Tage</div>
+          <div className="text-sm font-black text-brand-400">${avgKcal7} <span className="text-[10px] font-bold">kcal</span></div>
+        </div>
+        <div className="space-y-0.5 border-x border-white/8">
+          <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Ø Protein</div>
+          <div className="text-sm font-black text-fuchsia-400">${avgP7} <span className="text-[10px] font-bold">g</span></div>
+        </div>
+        <div className="space-y-0.5">
+          <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">Getrackt</div>
+          <div className="text-sm font-black text-emerald-400">${tracked7} <span className="text-[10px] font-bold text-slate-400">/ 7</span></div>
+        </div>
       </div>
     </div>
   `;
@@ -4908,7 +5466,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=5.2').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=5.3').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
