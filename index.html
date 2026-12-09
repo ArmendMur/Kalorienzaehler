@@ -111,13 +111,25 @@
             0% { transform: translate3d(0, 16px, 0) scale(0.96); opacity: 0; }
             100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
         }
+        @keyframes daySlideFromRight {
+            0% { transform: translate3d(44px, 0, 0); opacity: 0.35; }
+            100% { transform: translate3d(0, 0, 0); opacity: 1; }
+        }
+        @keyframes daySlideFromLeft {
+            0% { transform: translate3d(-44px, 0, 0); opacity: 0.35; }
+            100% { transform: translate3d(0, 0, 0); opacity: 1; }
+        }
         .animate-apple-sheet { opacity: 1; }
         .animate-apple-toast { opacity: 1; }
         .animate-apple-undo { opacity: 1; }
+        .animate-day-from-right { opacity: 1; }
+        .animate-day-from-left { opacity: 1; }
         @media (prefers-reduced-motion: no-preference) {
             .animate-apple-sheet { animation: appleSheetIn 0.36s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
             .animate-apple-toast { animation: appleToastIn 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
             .animate-apple-undo { animation: appleUndoIn 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+            .animate-day-from-right { animation: daySlideFromRight 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+            .animate-day-from-left { animation: daySlideFromLeft 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
         }
         .animate-focus-reticle { animation: focusReticle 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         #qr-reader { border: none !important; width: 100% !important; height: 100% !important; background: black !important; }
@@ -1043,7 +1055,7 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
   const deleteOpacity = isDeleting ? 1 : Math.min(1, Math.max(0, Math.abs(translateX) / 35));
 
   return html`
-    <div className=${`relative mb-3 rounded-[1.8rem] overflow-hidden select-none touch-pan-y transition-all duration-300 ${isDeleting ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-40 opacity-100'} ${className}`}>
+    <div data-swipe-item="true" className=${`relative mb-3 rounded-[1.8rem] overflow-hidden select-none touch-pan-y transition-all duration-300 ${isDeleting ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-40 opacity-100'} ${className}`}>
       <div 
         className="absolute inset-y-0 right-0 w-full bg-gradient-to-l from-rose-600 via-rose-600 to-rose-700/80 rounded-[1.8rem] flex items-center justify-end px-6 cursor-pointer active:brightness-90 transition-opacity duration-150"
         style=${{
@@ -1657,10 +1669,14 @@ function App() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [srAnnouncement, setSrAnnouncement] = useState('');
   const heroSwipeRef = useRef(null);
+  const didDaySwipeRef = useRef(false);
+  const [dayDragX, setDayDragX] = useState(0);
+  const [isDayDragging, setIsDayDragging] = useState(false);
+  const [dayTransition, setDayTransition] = useState({ key: 0, dir: null });
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v5.3';
+  const CURRENT_APP_VERSION = 'v5.4';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -1870,6 +1886,13 @@ function App() {
       : `${item.emoji || '🍽️'} Nochmal hinzugefügt`
     );
   }, [selectedDate, triggerSuccessToast]);
+
+  const navigateDay = useCallback((delta) => {
+    if (!delta) return;
+    triggerHaptic('light');
+    setDayTransition({ key: Date.now(), dir: delta > 0 ? 'next' : 'prev' });
+    setSelectedDate(prev => addDaysToDateStr(prev, delta));
+  }, []);
 
   const yesterdayDateStr = useMemo(() => addDaysToDateStr(selectedDate, -1), [selectedDate]);
   const yesterdayFoodItems = useMemo(() => {
@@ -4064,11 +4087,62 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         <button type="button" onClick=${handleSafeAction(() => addEntry(selectedFood))} className="w-full mt-3 sm:mt-3.5 apple-btn-primary text-slate-950 py-3.5 sm:py-4 rounded-2xl font-bold text-sm tracking-tight active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2.5">${isThinking ? html`<${LoaderIcon} size=${20}/>` : editingInstanceId ? 'Änderungen speichern' : 'Hinzufügen'}</button>
       </div>`;
     })()}
-    ${view === 'dashboard' && html`<div className="animate-in fade-in duration-500"><div className="flex justify-between items-center mb-4 mt-2"><div><h1 className="text-2xl font-black tracking-tight text-white">Kalorien-Zähler</h1><div className="flex items-center gap-1 mt-1 -ml-2">
-  <button type="button" aria-label="Vorheriger Tag" onClick=${() => {
-    triggerHaptic('light');
-    setSelectedDate(addDaysToDateStr(selectedDate, -1));
-  }} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowLeftIcon} size=${16}/></button>
+    ${view === 'dashboard' && html`<div
+      className="animate-in fade-in duration-500 touch-pan-y"
+      onTouchStart=${e => {
+        if (e.target && e.target.closest && e.target.closest('[data-swipe-item]')) {
+          heroSwipeRef.current = null;
+          return;
+        }
+        const t = e.touches && e.touches[0];
+        if (t) {
+          heroSwipeRef.current = { x: t.clientX, y: t.clientY, locked: null, dx: 0, thresholdHit: false };
+          didDaySwipeRef.current = false;
+        }
+      }}
+      onTouchMove=${e => {
+        const st = heroSwipeRef.current;
+        const t = e.touches && e.touches[0];
+        if (!st || !t) return;
+        const dx = t.clientX - st.x;
+        const dy = t.clientY - st.y;
+        if (st.locked === null) {
+          if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+            st.locked = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
+          }
+        }
+        if (st.locked === 'h') {
+          st.dx = dx;
+          didDaySwipeRef.current = true;
+          const damped = Math.max(-115, Math.min(115, dx * 0.72));
+          if (!isDayDragging) setIsDayDragging(true);
+          setDayDragX(damped);
+          if (Math.abs(dx) >= 62 && !st.thresholdHit) {
+            st.thresholdHit = true;
+            triggerHaptic('light');
+          } else if (Math.abs(dx) < 52 && st.thresholdHit) {
+            st.thresholdHit = false;
+          }
+        }
+      }}
+      onTouchEnd=${() => {
+        const st = heroSwipeRef.current;
+        heroSwipeRef.current = null;
+        setIsDayDragging(false);
+        setDayDragX(0);
+        if (st && st.locked === 'h' && Math.abs(st.dx) >= 62) {
+          navigateDay(st.dx < 0 ? 1 : -1);
+        }
+        setTimeout(() => { didDaySwipeRef.current = false; }, 120);
+      }}
+      onTouchCancel=${() => {
+        heroSwipeRef.current = null;
+        setIsDayDragging(false);
+        setDayDragX(0);
+        didDaySwipeRef.current = false;
+      }}
+    ><div className="flex justify-between items-center mb-4 mt-2"><div><h1 className="text-2xl font-black tracking-tight text-white">Kalorien-Zähler</h1><div className="flex items-center gap-1 mt-1 -ml-2">
+  <button type="button" aria-label="Vorheriger Tag" onClick=${() => navigateDay(-1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowLeftIcon} size=${16}/></button>
   <button type="button" onClick=${() => {
     triggerHaptic('light');
     const curD = parseLocalDate(selectedDate);
@@ -4078,36 +4152,47 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
   }} className="text-[11px] font-bold text-brand-300 tracking-wide min-w-[74px] text-center bg-brand-500/12 border border-brand-400/20 px-3.5 py-1.5 rounded-full hover:bg-brand-500/20 active:scale-95 transition-all tabular-nums">
     ${selectedDate === getLocalToday() ? 'Heute, ' : ''}${parseLocalDate(selectedDate).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' })}
   </button>
-  <button type="button" aria-label="Nächster Tag" onClick=${() => {
-    triggerHaptic('light');
-    setSelectedDate(addDaysToDateStr(selectedDate, 1));
-  }} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowRightIcon} size=${16}/></button>
+  <button type="button" aria-label="Nächster Tag" onClick=${() => navigateDay(1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowRightIcon} size=${16}/></button>
   ${selectedDate !== getLocalToday() && html`
     <button type="button" onClick=${() => {
       triggerHaptic('light');
-      setSelectedDate(getLocalToday());
+      const todayStr = getLocalToday();
+      setDayTransition({ key: Date.now(), dir: selectedDate < todayStr ? 'next' : 'prev' });
+      setSelectedDate(todayStr);
     }} className="ml-0.5 text-[10px] font-bold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all">Heute</button>
   `}
-</div></div><div className="flex gap-2"><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${20}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${20} className="text-brand-400"/></button></div></div><div
-  className="glass-card rounded-[2.5rem] p-4 sm:p-5 mb-4 shadow-2xl relative overflow-hidden touch-pan-y"
-  onTouchStart=${e => {
-    const t = e.touches && e.touches[0];
-    if (t) heroSwipeRef.current = { x: t.clientX, y: t.clientY };
-  }}
-  onTouchEnd=${e => {
-    const start = heroSwipeRef.current;
-    heroSwipeRef.current = null;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (!start || !t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      triggerHaptic('light');
-      setSelectedDate(addDaysToDateStr(selectedDate, dx < 0 ? 1 : -1));
-    }
-  }}
-><div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-brand-500/10 blur-3xl -z-10"/><div className="flex flex-col items-center mb-4"><${ProgressRing} consumed=${totals.kcal} burned=${totals.burnedKcal} target=${user.target}/></div><div
-  onClick=${() => { triggerHaptic('light'); setShowRemainingMacros(v => !v); }}
+</div></div><div className="flex gap-2"><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${20}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${20} className="text-brand-400"/></button></div></div>
+<div className="relative">
+  ${Math.abs(dayDragX) > 16 && (() => {
+    const isPrev = dayDragX > 0;
+    const ready = Math.abs(dayDragX) >= 44;
+    const previewDate = addDaysToDateStr(selectedDate, isPrev ? -1 : 1);
+    const previewLabel = previewDate === getLocalToday()
+      ? 'Heute'
+      : parseLocalDate(previewDate).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' });
+    return html`
+      <div className=${`pointer-events-none absolute top-3 z-30 ${isPrev ? 'left-2' : 'right-2'} transition-all duration-150`}>
+        <div className=${`px-3 py-1.5 rounded-full text-[11px] font-bold backdrop-blur-md border shadow-lg flex items-center gap-1.5 ${
+          ready
+            ? 'bg-brand-500 text-slate-950 border-brand-300 scale-105'
+            : 'bg-slate-900/90 text-slate-300 border-white/15'
+        }`}>
+          ${isPrev ? html`<${ArrowLeftIcon} size=${12}/> ${previewLabel}` : html`${previewLabel} <${ArrowRightIcon} size=${12}/>`}
+        </div>
+      </div>
+    `;
+  })()}
+  <div
+    key=${dayTransition.key}
+    className=${!isDayDragging && dayTransition.dir ? (dayTransition.dir === 'next' ? 'animate-day-from-right' : 'animate-day-from-left') : ''}
+    style=${{
+      transform: dayDragX !== 0 ? `translate3d(${dayDragX}px, 0, 0)` : undefined,
+      opacity: dayDragX !== 0 ? Math.max(0.65, 1 - Math.abs(dayDragX) / 260) : undefined,
+      transition: isDayDragging ? 'none' : 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.22s ease-out'
+    }}
+  >
+<div className="glass-card rounded-[2.5rem] p-4 sm:p-5 mb-4 shadow-2xl relative overflow-hidden"><div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-brand-500/10 blur-3xl -z-10"/><div className="flex flex-col items-center mb-4"><${ProgressRing} consumed=${totals.kcal} burned=${totals.burnedKcal} target=${user.target}/></div><div
+  onClick=${() => { if (didDaySwipeRef.current) return; triggerHaptic('light'); setShowRemainingMacros(v => !v); }}
   role="button"
   tabIndex="0"
   onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerHaptic('light'); setShowRemainingMacros(v => !v); } }}
@@ -4128,11 +4213,6 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🥑 Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3"><${SubMacroRow} label="🧈 gesättigt" value=${totals.sf} color="text-amber-600"/><${SubMacroRow} label="🌱 ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div>
   `;
 })()}</div></div>
-<div className="fixed inset-x-0 bottom-0 max-w-md mx-auto z-[100] pointer-events-none px-6 flex justify-end" style=${{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
-  <button type="button" aria-label="Essen tracken" onClick=${() => { triggerHaptic('light'); setView('addFood'); }} className="pointer-events-auto w-16 h-16 apple-btn-primary text-slate-950 rounded-[2rem] flex items-center justify-center active:scale-90 transition-transform touch-manipulation">
-    <${PlusIcon} size=${30} strokeWidth=${3} />
-  </button>
-</div>
 <div className="space-y-4">
   <div className="flex justify-between items-center px-4">
     <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">📅 Tagebuch</h3>
@@ -4186,6 +4266,13 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     setActivityStep('preview');
     setShowActivityModal(true);
   }} onDelete=${deleteDiaryItem}/>`)}</div>
+</div>
+  </div>
+</div>
+<div className="fixed inset-x-0 bottom-0 max-w-md mx-auto z-[100] pointer-events-none px-6 flex justify-end" style=${{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+  <button type="button" aria-label="Essen tracken" onClick=${() => { triggerHaptic('light'); setView('addFood'); }} className="pointer-events-auto w-16 h-16 apple-btn-primary text-slate-950 rounded-[2rem] flex items-center justify-center active:scale-90 transition-transform touch-manipulation">
+    <${PlusIcon} size=${30} strokeWidth=${3} />
+  </button>
 </div></div>`}${view === 'addFood' && html`<div className="animate-in slide-in-from-bottom duration-300"><div className="sticky top-0 z-30 -mx-6 px-6 pb-3 pt-2 mb-3.5 apple-sticky-bar border-b border-white/[0.06]"><div className="flex items-center gap-4 mb-3.5"><button onClick=${() => {
     triggerHaptic('light');
     setView('dashboard');
@@ -5096,7 +5183,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
     <div className="flex items-center justify-between">
       <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💾</span> Backup & App</h4>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.3 Live</span>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.4 Live</span>
     </div>
     <div className="flex gap-3">
       <button onClick=${() => {
@@ -5243,7 +5330,7 @@ ${showCalendarModal && (() => {
 
   return html`
     <div className="fixed inset-0 bg-slate-950/95 z-[400] backdrop-blur-xl animate-in fade-in duration-300" onClick=${() => { triggerHaptic('light'); setShowCalendarModal(false); }}/>
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-[410] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto">
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[410] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto">
       <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowCalendarModal(false); }}/>
       <div className="flex justify-between items-center mb-1">
         <button onClick=${() => {
@@ -5466,7 +5553,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=5.3').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=5.4').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
