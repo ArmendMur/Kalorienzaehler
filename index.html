@@ -1922,7 +1922,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v6.1';
+  const CURRENT_APP_VERSION = 'v6.2';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -2275,18 +2275,32 @@ STRIKTE REGELN:
   }, []);
 
   const startVoiceRecording = useCallback(async () => {
-    triggerHaptic('light');
     if (!ensureApiKey()) return;
     if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
       return showNotice('Sprachaufnahme wird von diesem Browser leider nicht unterstützt.', 'info');
     }
+    const restoreAmbientSession = () => {
+      try {
+        if ('audioSession' in navigator) navigator.audioSession.type = 'ambient';
+      } catch (err) {}
+    };
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // iOS Safari blockiert Mikrofonaufnahmen, wenn audioSession auf 'ambient' steht!
+      try {
+        if ('audioSession' in navigator) navigator.audioSession.type = 'play-and-record';
+      } catch (err) {}
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg'];
       const chosenType = preferredTypes.find(t => {
         try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; }
       });
-      const rec = chosenType ? new MediaRecorder(stream, { mimeType: chosenType }) : new MediaRecorder(stream);
+      let rec;
+      try {
+        rec = chosenType ? new MediaRecorder(stream, { mimeType: chosenType }) : new MediaRecorder(stream);
+      } catch (mrErr) {
+        rec = new MediaRecorder(stream);
+      }
       voiceChunksRef.current = [];
       voiceCanceledRef.current = false;
       rec.ondataavailable = (ev) => {
@@ -2294,18 +2308,20 @@ STRIKTE REGELN:
       };
       rec.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
+        restoreAmbientSession();
         if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
         setIsRecordingVoice(false);
         const wasCanceled = voiceCanceledRef.current;
         const chunks = voiceChunksRef.current;
         voiceChunksRef.current = [];
         if (!wasCanceled && chunks.length > 0) {
-          const blob = new Blob(chunks, { type: rec.mimeType || chosenType || 'audio/webm' });
+          const blob = new Blob(chunks, { type: rec.mimeType || chosenType || 'audio/mp4' });
           analyzeVoiceBlob(blob);
         }
       };
       mediaRecorderRef.current = rec;
       rec.start();
+      triggerHaptic('light');
       setVoiceSeconds(0);
       setIsRecordingVoice(true);
       voiceTimerRef.current = setInterval(() => {
@@ -2318,7 +2334,16 @@ STRIKTE REGELN:
         });
       }, 1000);
     } catch (e) {
-      showNotice('Mikrofon-Zugriff wurde verweigert. Bitte in den Einstellungen erlauben.', 'error');
+      if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (err) {} }
+      restoreAmbientSession();
+      const errName = e?.name || '';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+        showNotice('Mikrofon blockiert: iPhone-Einstellungen → Apps → Safari → Mikrofon auf „Erlauben“ stellen (oder Seite kurz in Safari öffnen → Website-Einstellungen → Mikrofon).', 'error', 6500);
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        showNotice('Kein Mikrofon gefunden.', 'error');
+      } else {
+        showNotice(`Mikrofon konnte nicht gestartet werden (${errName || 'Fehler'}).`, 'error');
+      }
     }
   }, [analyzeVoiceBlob, stopVoiceRecording, showNotice]);
 
@@ -5877,7 +5902,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
     <div className="flex items-center justify-between">
       <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💾</span> Backup & App</h4>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v6.1 Live</span>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v6.2 Live</span>
     </div>
     <div className="flex gap-3">
       <button onClick=${() => {
@@ -6735,7 +6760,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=6.1').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6.2').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
