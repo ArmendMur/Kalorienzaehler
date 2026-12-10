@@ -45,7 +45,7 @@
         }
         .apple-btn-primary {
             background: linear-gradient(180deg var(--in-oklab), #a78bfa 0%, #8b5cf6 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -8px rgba(139, 92, 246, 0.6), 0 2px 6px rgba(2, 6, 23, 0.35);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px -4px rgba(2, 6, 23, 0.55);
         }
         .apple-btn-primary:active { filter: brightness(0.95); }
         .apple-sticky-bar {
@@ -246,6 +246,10 @@ const RotateCcwIcon = p => html`<${Icon} d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-
 const ChevronDownIcon = p => html`<${Icon} d="m6 9 6 6 6-6" ...${p}/>`;
 const EyeIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EyeOffIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>`;
+const MicIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
+const SquareIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 16} height=${p.size || 16} viewBox="0 0 24 24" fill="currentColor" className=${p.className}><rect width="14" height="14" x="5" y="5" rx="3"/></svg>`;
+const ScaleIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="m12 10 1.5-2.5"/></svg>`;
+const SendIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 18} height=${p.size || 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`;
 
 // --- HELPERS ---
 const generateId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);
@@ -369,6 +373,60 @@ const GEMINI_SCHEMAS = {
       tips: { type: 'array', items: { type: 'string' } }
     },
     required: ['score', 'verdict', 'good', 'bad', 'tips']
+  },
+  multiFood: {
+    type: 'object',
+    properties: {
+      transcript: { type: 'string' },
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            calories: { type: 'number' },
+            protein: { type: 'number' },
+            carbs: { type: 'number' },
+            sugar: { type: 'number' },
+            fat: { type: 'number' },
+            saturatedFat: { type: 'number' },
+            unsaturatedFat: { type: 'number' },
+            estimatedPortionWeight: { type: 'number' },
+            unitName: { type: ['string', 'null'] },
+            pieceWeight: { type: ['number', 'null'] },
+            emoji: { type: 'string' }
+          },
+          required: ['name', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'unsaturatedFat', 'estimatedPortionWeight', 'unitName', 'pieceWeight', 'emoji']
+        }
+      }
+    },
+    required: ['transcript', 'items']
+  },
+  mealIdeas: {
+    type: 'object',
+    properties: {
+      ideas: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            emoji: { type: 'string' },
+            description: { type: 'string' },
+            grams: { type: 'integer' },
+            calories: { type: 'integer' },
+            protein: { type: 'number' },
+            carbs: { type: 'number' },
+            sugar: { type: 'number' },
+            fat: { type: 'number' },
+            saturatedFat: { type: 'number' },
+            unsaturatedFat: { type: 'number' }
+          },
+          required: ['name', 'emoji', 'description', 'grams', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'unsaturatedFat']
+        }
+      }
+    },
+    required: ['ideas']
   }
 };
 
@@ -801,14 +859,107 @@ const resizeImage = file => {
   });
 };
 
-// --- AUDIO & HAPTIC SUBSYSTEM (Ambient sound effects without Dynamic Island) ---
+const MEAL_GROUPS = [
+  { id: 'breakfast', label: 'Frühstück', emoji: '🌅' },
+  { id: 'lunch', label: 'Mittag', emoji: '☀️' },
+  { id: 'dinner', label: 'Abend', emoji: '🌙' },
+  { id: 'snack', label: 'Snacks', emoji: '🍿' }
+];
 
-const initAudioSession = () => {
+const inferMealType = (timestamp) => {
+  const d = timestamp ? new Date(timestamp) : new Date();
+  const h = d.getHours() + d.getMinutes() / 60;
+  if (h >= 4 && h < 11) return 'breakfast';
+  if (h >= 11 && h < 15) return 'lunch';
+  if (h >= 17.5 && h < 21.5) return 'dinner';
+  return 'snack';
+};
+
+const computeWeightSeries = (weightsMap) => {
+  if (!weightsMap || typeof weightsMap !== 'object') return [];
+  const entries = Object.entries(weightsMap)
+    .map(([date, val]) => ({ date, weight: Number(val) }))
+    .filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && Number.isFinite(e.weight) && e.weight > 20 && e.weight < 350)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return entries.map((e, idx) => {
+    const windowStart = Math.max(0, idx - 6);
+    const slice = entries.slice(windowStart, idx + 1);
+    const avg = slice.reduce((s, x) => s + x.weight, 0) / slice.length;
+    return { ...e, trend: Math.round(avg * 100) / 100 };
+  });
+};
+
+const encodeAudioBlobToWavBase64 = async (blob) => {
+  const arrayBufferToBase64 = (buf) => {
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  };
+  try {
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtxClass) {
+      const arr = await blob.arrayBuffer();
+      const tmpCtx = new AudioCtxClass();
+      const audioBuf = await tmpCtx.decodeAudioData(arr.slice(0));
+      tmpCtx.close().catch(() => {});
+      const targetRate = 16000;
+      const srcData = audioBuf.getChannelData(0);
+      const ratio = audioBuf.sampleRate / targetRate;
+      const outLen = Math.max(1, Math.floor(srcData.length / ratio));
+      const wavBuf = new ArrayBuffer(44 + outLen * 2);
+      const view = new DataView(wavBuf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + outLen * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, outLen * 2, true);
+      let pos = 44;
+      for (let i = 0; i < outLen; i++) {
+        const sample = Math.max(-1, Math.min(1, srcData[Math.floor(i * ratio)] || 0));
+        view.setInt16(pos, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        pos += 2;
+      }
+      return { base64: arrayBufferToBase64(wavBuf), mimeType: 'audio/wav' };
+    }
+  } catch (e) {
+    console.warn('WAV-Konvertierung Fallback auf Original-Audio:', e);
+  }
+  const rawArr = await blob.arrayBuffer();
+  const rawMime = String(blob.type || '').toLowerCase();
+  const normMime = rawMime.includes('webm') ? 'audio/webm'
+    : rawMime.includes('ogg') ? 'audio/ogg'
+    : (rawMime.includes('mp4') || rawMime.includes('m4a')) ? 'audio/m4a'
+    : rawMime.includes('aac') ? 'audio/aac'
+    : 'audio/webm';
+  return { base64: arrayBufferToBase64(rawArr), mimeType: normMime };
+};
+
+// --- AUDIO & HAPTIC SUBSYSTEM (Zuverlässige UI-Sounds auf iOS & Desktop ohne Dynamic Island) ---
+
+let _audioSessionInitialized = false;
+const initAudioSession = (force = false) => {
+  if (_audioSessionInitialized && !force) return;
   if (typeof navigator !== 'undefined') {
     if ('audioSession' in navigator) {
       try {
         navigator.audioSession.type = 'ambient';
+        _audioSessionInitialized = true;
       } catch(e) {}
+    } else {
+      _audioSessionInitialized = true;
     }
     if ('mediaSession' in navigator) {
       try {
@@ -823,7 +974,11 @@ const getAudioContext = () => {
   try {
     const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtxClass) return null;
-    if (!window._hapticCtx || window._hapticCtx.state === 'closed') {
+    if (window._hapticCtx && (window._hapticCtx.state === 'closed' || window._hapticCtx.state === 'interrupted')) {
+      try { window._hapticCtx.close(); } catch(e) {}
+      window._hapticCtx = null;
+    }
+    if (!window._hapticCtx) {
       window._hapticCtx = new AudioCtxClass();
     }
     return window._hapticCtx;
@@ -836,37 +991,37 @@ const unlockAudio = () => {
   initAudioSession();
   try {
     const ctx = getAudioContext();
-    if (ctx) {
-      if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
-        ctx.resume().catch(() => {});
-      }
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      ctx.resume().catch(() => {});
+    }
+    if (!window._audioBufferUnlocked) {
       const buffer = ctx.createBuffer(1, 1, 22050);
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(ctx.destination);
       source.start(0);
+      window._audioBufferUnlocked = true;
     }
   } catch(e) {}
 };
 
 if (typeof window !== 'undefined') {
   initAudioSession();
-  const handleFirstGesture = () => {
-    unlockAudio();
-    window.removeEventListener('touchstart', handleFirstGesture, true);
-    window.removeEventListener('touchend', handleFirstGesture, true);
-    window.removeEventListener('pointerdown', handleFirstGesture, true);
-    window.removeEventListener('click', handleFirstGesture, true);
+  const handleGestureWake = () => {
+    const ctx = window._hapticCtx;
+    if (!ctx || ctx.state !== 'running' || !window._audioBufferUnlocked) {
+      unlockAudio();
+    }
   };
-  window.addEventListener('touchstart', handleFirstGesture, { capture: true, passive: true });
-  window.addEventListener('touchend', handleFirstGesture, { capture: true, passive: true });
-  window.addEventListener('pointerdown', handleFirstGesture, { capture: true, passive: true });
-  window.addEventListener('click', handleFirstGesture, { capture: true, passive: true });
+  window.addEventListener('touchstart', handleGestureWake, { capture: true, passive: true });
+  window.addEventListener('pointerdown', handleGestureWake, { capture: true, passive: true });
 
   const handleForegroundResume = () => {
-    initAudioSession();
+    initAudioSession(true);
+    window._audioBufferUnlocked = false;
     const ctx = getAudioContext();
-    if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+    if (ctx && ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
   };
@@ -885,15 +1040,13 @@ const triggerHaptic = (type = 'light') => {
     } catch(e) {}
   }
   try {
-    initAudioSession();
     const ctx = getAudioContext();
     if (!ctx) return;
 
-    const playSound = () => {
+    const scheduleSound = () => {
       try {
-        const now = ctx.currentTime;
+        const now = ctx.currentTime + 0.004;
         if (type === 'success') {
-          // Moderner, glasklarer 2-Ton Erfolgs-Chime (C6 -> G6)
           const osc1 = ctx.createOscillator();
           const gain1 = ctx.createGain();
           osc1.type = 'sine';
@@ -917,7 +1070,6 @@ const triggerHaptic = (type = 'light') => {
           osc2.start(now + 0.06);
           osc2.stop(now + 0.28);
         } else if (type === 'delete') {
-          // Moderner, knackiger Soft-Pop
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'triangle';
@@ -930,8 +1082,6 @@ const triggerHaptic = (type = 'light') => {
           osc.start(now);
           osc.stop(now + 0.06);
         } else {
-          // Moderner, angenehmer Micro-Click (Glasklick / Taptic Feedback)
-          // Zuverlässig & knackig hörbar auf Chrome, Safari, Android & Desktop
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
@@ -947,10 +1097,15 @@ const triggerHaptic = (type = 'light') => {
       } catch(e) {}
     };
 
-    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
-      ctx.resume().then(playSound).catch(() => {});
+    if (ctx.state !== 'running') {
+      const p = ctx.resume();
+      if (ctx.currentTime > 0) {
+        scheduleSound();
+      } else if (p && typeof p.then === 'function') {
+        p.then(scheduleSound).catch(() => {});
+      }
     } else {
-      playSound();
+      scheduleSound();
     }
   } catch(e) {}
 };
@@ -1684,10 +1839,59 @@ function App() {
   const [dayExitDir, setDayExitDir] = useState(null);
   const dayExitTimerRef = useRef(null);
   const [dayTransition, setDayTransition] = useState({ key: 0, dir: null });
+  const [weights, setWeights] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kTrackWeights');
+      const parsed = saved && saved !== 'null' ? JSON.parse(saved) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  });
+  useEffect(() => {
+    safeSetLocalStorage('kTrackWeights', weights);
+  }, [weights]);
+  const weightSeries = useMemo(() => computeWeightSeries(weights), [weights]);
+  const latestWeightEntry = weightSeries.length > 0 ? weightSeries[weightSeries.length - 1] : null;
+  const [showWeightModal, setShowWeightModal] = useState(false);
+  const [weightInput, setWeightInput] = useState('');
+
+  const [groupByMeals, setGroupByMeals] = useState(() => {
+    try {
+      return localStorage.getItem('kTrackGroupByMeals') === '1';
+    } catch (e) {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('kTrackGroupByMeals', groupByMeals ? '1' : '0'); } catch (e) {}
+  }, [groupByMeals]);
+
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceSeconds, setVoiceSeconds] = useState(0);
+  const [voiceItemsDraft, setVoiceItemsDraft] = useState(null);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
+  const mediaRecorderRef = useRef(null);
+  const voiceChunksRef = useRef([]);
+  const voiceTimerRef = useRef(null);
+  const voiceCanceledRef = useRef(false);
+
+  const [showMealIdeasModal, setShowMealIdeasModal] = useState(false);
+  const [mealIdeas, setMealIdeas] = useState([]);
+  const [isMealIdeasLoading, setIsMealIdeasLoading] = useState(false);
+  const [mealIdeaNote, setMealIdeaNote] = useState('');
+  const [mealIdeaPhoto, setMealIdeaPhoto] = useState(null);
+  const mealIdeaFileRef = useRef(null);
+
+  const [coachChat, setCoachChat] = useState([]);
+  const [coachChatInput, setCoachChatInput] = useState('');
+  const [isCoachChatLoading, setIsCoachChatLoading] = useState(false);
+  const coachContextRef = useRef('');
+
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v5.5';
+  const CURRENT_APP_VERSION = 'v6.0';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -1897,6 +2101,261 @@ function App() {
       : `${item.emoji || '🍽️'} Nochmal hinzugefügt`
     );
   }, [selectedDate, triggerSuccessToast]);
+
+  const openWeightModal = useCallback(() => {
+    triggerHaptic('light');
+    const curForDate = weights[selectedDate];
+    const baseVal = curForDate || latestWeightEntry?.weight || aiGoalForm?.weight || 75;
+    setWeightInput(String(baseVal).replace('.', ','));
+    setShowWeightModal(true);
+  }, [weights, selectedDate, latestWeightEntry, aiGoalForm]);
+
+  const saveWeightEntry = useCallback(() => {
+    const val = Math.round(parseDecimalInput(weightInput) * 10) / 10;
+    if (!(val >= 25 && val <= 300)) {
+      return showNotice('Bitte gib ein gültiges Gewicht in kg ein (z. B. 78,5).', 'info');
+    }
+    setWeights(prev => ({ ...prev, [selectedDate]: val }));
+    if (selectedDate >= (latestWeightEntry?.date || '')) {
+      setAiGoalForm(prev => ({ ...prev, weight: val }));
+    }
+    triggerHaptic('success');
+    triggerSuccessToast(`⚖️ ${String(val).replace('.', ',')} kg gespeichert`);
+  }, [weightInput, selectedDate, latestWeightEntry, showNotice, triggerSuccessToast]);
+
+  const deleteWeightEntry = useCallback((dateKey) => {
+    triggerHaptic('delete');
+    setWeights(prev => {
+      const next = { ...prev };
+      delete next[dateKey];
+      return next;
+    });
+  }, []);
+
+  const updateEntryMealType = useCallback((instanceId, mealType) => {
+    if (!instanceId || !mealType) return;
+    triggerHaptic('light');
+    setDailyLog(prev => ({
+      ...prev,
+      items: (prev.items || []).map(i => i.instanceId === instanceId ? { ...i, mealType } : i)
+    }));
+    setShowDetails(prev => prev && prev.instanceId === instanceId ? { ...prev, mealType } : prev);
+  }, [setDailyLog]);
+
+  const analyzeVoiceBlob = useCallback(async (blob) => {
+    if (!blob || blob.size < 400) {
+      return showNotice('Aufnahme zu kurz – bitte kurz sprechen und dann stoppen.', 'info');
+    }
+    setIsThinking(true);
+    try {
+      const { base64, mimeType } = await encodeAudioBlobToWavBase64(blob);
+      const prompt = `Du bist ein präziser Ernährungswissenschaftler. Höre dir diese deutsche Sprachnachricht an, transkribiere kurz was gesagt wurde ("transcript") und zerlege JEDES einzelne genannte Lebensmittel bzw. Getränk in ein separates Element im Array "items"!
+
+STRIKTE REGELN:
+1. EINZELN AUFLISTEN: Wenn mehrere Sachen genannt werden (z.B. "2 Scheiben Vollkorntoast mit Frischkäse, 2 gekochte Eier und ein Cappuccino"), erstelle für JEDES einzelne Lebensmittel ein eigenes Objekt in "items" (z.B. Vollkorntoast, Frischkäse, Gekochtes Ei, Cappuccino).
+2. NÄHRWERTE IMMER PRO 100g (VERZEHRFERTIG): Alle Nährwerte ("calories", "protein", "carbs", "sugar", "fat", "saturatedFat", "unsaturatedFat") gelten für exakt 100g.
+3. MENGEN ("estimatedPortionWeight"): Berechne das realistische Gesamtgewicht in Gramm passend zur genannten Menge (z.B. 2 Scheiben Toast = 60, 2 Eier = 110, 1 Cappuccino = 200).
+4. SAUBERER NAME: Keine Mengenangaben im Namen.
+5. SMARTE EINHEIT ("unitName" & "pieceWeight"): Nur für zählbare Stückgüter (Stück, Scheibe, Riegel, Scoop, Dose, Becher, Flasche); für Gerichte/Aufstriche/Bulk null.
+6. PHYSIKALISCHE KONSISTENZ: sugar <= carbs, saturatedFat <= fat, unsaturatedFat ~= fat - saturatedFat.
+7. "emoji": Genau ein passendes Emoji pro Eintrag.`;
+
+      const textContent = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_SMART,
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } }
+          ]
+        }],
+        responseSchema: GEMINI_SCHEMAS.multiFood,
+        thinkingLevel: 'LOW'
+      });
+
+      const parsed = parseGeminiJson(textContent);
+      const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+      if (rawItems.length === 0) {
+        return showNotice('Es konnte kein Lebensmittel aus der Sprache erkannt werden.', 'info');
+      }
+      const normalized = rawItems.map(it => {
+        const cal = Math.max(0, Math.round(Number(it.calories) || 0));
+        const p = Math.max(0, Math.round((Number(it.protein) || 0) * 10) / 10);
+        const c = Math.max(0, Math.round((Number(it.carbs) || 0) * 10) / 10);
+        const s = Math.min(c, Math.max(0, Math.round((Number(it.sugar) || 0) * 10) / 10));
+        const f = Math.max(0, Math.round((Number(it.fat) || 0) * 10) / 10);
+        const sf = Math.min(f, Math.max(0, Math.round((Number(it.saturatedFat) || 0) * 10) / 10));
+        const uf = it.unsaturatedFat !== undefined
+          ? Math.min(Math.max(0, Math.round((f - sf) * 10) / 10), Math.max(0, Math.round((Number(it.unsaturatedFat) || 0) * 10) / 10))
+          : Math.max(0, Math.round((f - sf) * 10) / 10);
+        const cleanName = String(it.name || 'Lebensmittel').replace(/^\s*\d+([.,]\d+)?\s*(g|gramm|ml|kg)\s+(?=[^\d])/i, '').trim() || 'Lebensmittel';
+        const candidate = {
+          name: cleanName,
+          emoji: extractFirstEmoji(it.emoji, '🍽️'),
+          calories: cal,
+          protein: p,
+          carbs: c,
+          sugar: s,
+          fat: f,
+          saturatedFat: sf,
+          unsaturatedFat: uf,
+          unitName: it.unitName || null,
+          pieceWeight: Number(it.pieceWeight) || null,
+          estimatedPortionWeight: Math.max(1, Math.round(Number(it.estimatedPortionWeight) || 100))
+        };
+        const uInfo = getSmartFoodUnit(candidate);
+        candidate.unitName = uInfo ? uInfo.unitName : null;
+        candidate.pieceWeight = uInfo ? uInfo.pieceWeight : null;
+        return {
+          ...candidate,
+          tempId: generateId(),
+          amount: candidate.estimatedPortionWeight,
+          selected: true
+        };
+      });
+      setVoiceTranscript(String(parsed.transcript || '').trim());
+      setVoiceItemsDraft(normalized);
+      triggerHaptic('success');
+    } catch (e) {
+      showNotice(formatAiError(e, 'Sprach-Analyse fehlgeschlagen'), 'error');
+    } finally {
+      setIsThinking(false);
+    }
+  }, [user, showNotice]);
+
+  const stopVoiceRecording = useCallback(() => {
+    triggerHaptic('light');
+    voiceCanceledRef.current = false;
+    if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) {}
+    }
+    setIsRecordingVoice(false);
+  }, []);
+
+  const cancelVoiceRecording = useCallback(() => {
+    triggerHaptic('light');
+    voiceCanceledRef.current = true;
+    if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) {}
+    }
+    setIsRecordingVoice(false);
+    setVoiceSeconds(0);
+  }, []);
+
+  const startVoiceRecording = useCallback(async () => {
+    triggerHaptic('light');
+    if (!ensureApiKey()) return;
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      return showNotice('Sprachaufnahme wird von diesem Browser leider nicht unterstützt.', 'info');
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg'];
+      const chosenType = preferredTypes.find(t => {
+        try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; }
+      });
+      const rec = chosenType ? new MediaRecorder(stream, { mimeType: chosenType }) : new MediaRecorder(stream);
+      voiceChunksRef.current = [];
+      voiceCanceledRef.current = false;
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+      };
+      rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
+        setIsRecordingVoice(false);
+        const wasCanceled = voiceCanceledRef.current;
+        const chunks = voiceChunksRef.current;
+        voiceChunksRef.current = [];
+        if (!wasCanceled && chunks.length > 0) {
+          const blob = new Blob(chunks, { type: rec.mimeType || chosenType || 'audio/webm' });
+          analyzeVoiceBlob(blob);
+        }
+      };
+      mediaRecorderRef.current = rec;
+      rec.start();
+      setVoiceSeconds(0);
+      setIsRecordingVoice(true);
+      voiceTimerRef.current = setInterval(() => {
+        setVoiceSeconds(prev => {
+          if (prev >= 59) {
+            stopVoiceRecording();
+            return 60;
+          }
+          return prev + 1;
+        });
+      }, 1000);
+    } catch (e) {
+      showNotice('Mikrofon-Zugriff wurde verweigert. Bitte in den Einstellungen erlauben.', 'error');
+    }
+  }, [analyzeVoiceBlob, stopVoiceRecording, showNotice]);
+
+  const saveVoiceChecklist = useCallback(() => {
+    if (!Array.isArray(voiceItemsDraft)) return;
+    const chosen = voiceItemsDraft.filter(i => i.selected && Number(i.amount) > 0);
+    if (chosen.length === 0) return showNotice('Bitte wähle mindestens einen Eintrag aus.', 'info');
+    const nowTs = Date.now();
+    const inferredMeal = inferMealType(nowTs);
+    const newEntries = chosen.map((it, idx) => {
+      const safeAmount = Math.max(1, Number(it.amount) || 100);
+      const factor = safeAmount / 100;
+      const uInfo = getEntryUnitInfo(it).unit;
+      const effectiveMode = uInfo && !uInfo.isPortionFallback ? 'unit' : 'gram';
+      const pieceCount = uInfo ? Math.round((safeAmount / uInfo.pieceWeight) * 10) / 10 : null;
+      const countDisplay = pieceCount ? (Number.isInteger(pieceCount) ? pieceCount : pieceCount.toString().replace('.', ',')) : null;
+      const unitLabel = pluralizeUnit(uInfo?.unitName || '', pieceCount);
+      return {
+        id: generateId(),
+        isRecipe: false,
+        timestamp: nowTs + idx,
+        mealType: inferredMeal,
+        name: it.name,
+        instanceId: generateId(),
+        amount: safeAmount,
+        amountFactor: factor,
+        entryUnitMode: effectiveMode,
+        amountDisplay: effectiveMode === 'unit' && countDisplay ? `${countDisplay} ${unitLabel} (${Math.round(safeAmount)}g)` : `${Math.round(safeAmount)}g`,
+        unitName: uInfo?.unitName || null,
+        pieceWeight: uInfo?.pieceWeight || null,
+        portionWeight: uInfo?.isPortionFallback ? uInfo.pieceWeight : null,
+        emoji: it.emoji || '🍽️',
+        calories: it.calories * factor,
+        protein: it.protein * factor,
+        carbs: it.carbs * factor,
+        sugar: it.sugar * factor,
+        fat: it.fat * factor,
+        saturatedFat: it.saturatedFat * factor,
+        unsaturatedFat: it.unsaturatedFat * factor,
+        baseCalories: it.calories,
+        baseProtein: it.protein,
+        baseCarbs: it.carbs,
+        baseSugar: it.sugar,
+        baseFat: it.fat,
+        baseSaturatedFat: it.saturatedFat,
+        baseUnsaturatedFat: it.unsaturatedFat
+      };
+    });
+    setDailyLog(prev => ({
+      ...prev,
+      items: [...(prev.items || []), ...newEntries]
+    }));
+    setItemHistory(prev => {
+      let list = Array.isArray(prev) ? [...prev] : [];
+      newEntries.forEach(entry => {
+        const norm = entry.name.toLowerCase();
+        const existingMatches = list.filter(i => String(i?.name || '').trim().toLowerCase() === norm);
+        const prevCount = existingMatches.reduce((sum, i) => sum + (Number(i?.count) || 1), 0);
+        list = [{ ...entry, lastAmount: entry.amount, id: generateId(), count: prevCount + 1 }, ...list.filter(i => i && String(i?.name || '').trim().toLowerCase() !== norm)];
+      });
+      return list.slice(0, 50);
+    });
+    setVoiceItemsDraft(null);
+    setVoiceTranscript('');
+    setView('dashboard');
+    triggerHaptic('success');
+    triggerSuccessToast(`🎙️ ${newEntries.length} ${newEntries.length === 1 ? 'Eintrag' : 'Einträge'} gespeichert`);
+  }, [voiceItemsDraft, setDailyLog, setItemHistory, showNotice, triggerSuccessToast]);
 
   const navigateDay = useCallback((delta, fromSwipe = false) => {
     if (!delta) return;
@@ -2275,14 +2734,14 @@ Antworte AUSSCHLIESSLICH mit validem JSON:
   };
 
   useEffect(() => {
-    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog || barcodeNotFoundCode);
+    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog || barcodeNotFoundCode || showWeightModal || showMealIdeasModal || voiceItemsDraft);
     document.body.style.overflow = isModalOpen ? 'hidden' : '';
     document.body.style.touchAction = isModalOpen ? 'none' : '';
     return () => {
       document.body.style.overflow = '';
       document.body.style.touchAction = '';
     };
-  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog, barcodeNotFoundCode]);
+  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog, barcodeNotFoundCode, showWeightModal, showMealIdeasModal, voiceItemsDraft]);
 
   // Kamera sicher ausschalten, wenn die Komponente entladen wird oder isScanning false ist
   useEffect(() => {
@@ -2654,7 +3113,8 @@ Antworte AUSSCHLIESSLICH mit reinem JSON in folgendem Format:
     if (!ensureApiKey()) return;
     setIsAiGoalLoading(true);
     try {
-      const weightKg = Number(aiGoalForm.weight) || 80;
+      const weightKg = latestWeightEntry?.weight || Number(aiGoalForm.weight) || 80;
+      const recentWeights = weightSeries.slice(-14).map(w => `${w.date}: ${w.weight}kg (7T-Ø ${w.trend}kg)`).join(', ');
       const exactProteinG = Math.round(weightKg * 1.6);
       const proteinKcal = exactProteinG * 4;
       const prompt = `Du bist ein präziser, wissenschaftlich arbeitender Ernährungsrechner. Berechne basierend auf den Nutzerdaten den täglichen Kalorienbedarf (target) sowie die optimalen Makronährstoff-Ziele für Protein (targetP), Kohlenhydrate (targetC) und Fett (targetF) in Gramm.
@@ -2663,7 +3123,7 @@ NUTZERDATEN:
 - Alter: ${aiGoalForm.age} Jahre
 - Geschlecht: ${aiGoalForm.gender}
 - Größe: ${aiGoalForm.height} cm
-- Gewicht: ${weightKg} kg
+- Gewicht: ${weightKg} kg${recentWeights ? `\n- Aktueller Gewichtsverlauf (letzte Messungen): ${recentWeights}` : ''}
 - Alltag & Sport: ${aiGoalForm.activity}
 - Ziel: ${aiGoalForm.goal}
 - Ziel-Zeitraum: ${aiGoalForm.months} Monate
@@ -2712,6 +3172,8 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in diesem exakten Format:
     if (!ensureApiKey()) return;
     setIsAiCoachLoading(true);
     setAiCoachResult(null);
+    setCoachChat([]);
+    setCoachChatInput('');
     try {
       const days = [];
       if (aiCoachEnd < aiCoachStart) throw new Error("Das Enddatum darf nicht vor dem Startdatum liegen.");
@@ -2744,7 +3206,9 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt im folgenden Format:
 
 Tagesziele des Nutzers: ${JSON.stringify({
   ziel: aiGoalForm?.goal || 'Fitness',
-  gewichtKg: aiGoalForm?.weight || 80,
+  gewichtKg: latestWeightEntry?.weight || aiGoalForm?.weight || 80,
+  gewichtsTrend7Tage: latestWeightEntry?.trend || null,
+  gewichtsVerlauf: weightSeries.slice(-14).map(w => ({ date: w.date, kg: w.weight, trend7T: w.trend })),
   zielKalorienBasis: user.target,
   zielProteinG: user.targetP,
   zielKohlenhydrateG: user.targetC,
@@ -2784,6 +3248,7 @@ Tagebuch-Daten: ${JSON.stringify(days.sort((a, b) => a.date.localeCompare(b.date
   };
 }))}`;
 
+      coachContextRef.current = prompt.slice(prompt.indexOf('Tagesziele des Nutzers:'));
       const textContent = await callGemini(user.geminiApiKey, {
         model: GEMINI_MODEL_SMART,
         contents: [{ parts: [{ text: prompt }] }],
@@ -3168,10 +3633,12 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     const unitLabel = pluralizeUnit(unitInfo?.unitName || '', pieceCount);
 
     const entryName = (food.name || 'Unbekannt').trim() || 'Unbekannt';
+    const nowTs = Date.now();
     const entry = {
       id: food.id || generateId(),
       isRecipe: Boolean(food.isRecipe),
-      timestamp: Date.now(),
+      timestamp: nowTs,
+      mealType: food.mealType || inferMealType(nowTs),
       name: entryName,
       instanceId: generateId(),
       amount: safeAmount,
@@ -3234,6 +3701,126 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     announceStatus(`${entry.name} hinzugefügt`, true);
     scheduleUndoDismiss();
   }, [selectedDate, setDailyLog, setItemHistory, announceStatus, scheduleUndoDismiss]);
+
+  const fetchMealIdeas = useCallback(async () => {
+    triggerHaptic('light');
+    if (!ensureApiKey()) return;
+    setIsMealIdeasLoading(true);
+    setMealIdeas([]);
+    try {
+      const effTarget = (Number(user.target) || 2000) + (totals.burnedKcal || 0);
+      const remKcal = Math.max(0, Math.round(effTarget - totals.kcal));
+      const remP = Math.max(0, Math.round((Number(user.targetP) || 150) - totals.p));
+      const remC = Math.max(0, Math.round((Number(user.targetC) || 250) - totals.c));
+      const remF = Math.max(0, Math.round((Number(user.targetF) || 70) - totals.f));
+      const nowTimeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+      const prompt = `Du bist ein praktischer, kreativer Ernährungs-Assistent. Schlage genau 3 realistische, schnelle, alltagstaugliche Mahlzeiten oder Snacks auf Deutsch vor, die optimal in die noch offenen Rest-Makros des Nutzers passen.
+
+OFFENE REST-MAKROS FÜR HEUTE (aktuelle Uhrzeit ${nowTimeStr}):
+- Offene Kalorien: ca. ${remKcal} kcal (falls 0: leichte Protein-Snack-Optionen um 150-250 kcal)
+- Offenes Protein: ca. ${remP} g
+- Offene Kohlenhydrate: ca. ${remC} g
+- Offenes Fett: ca. ${remF} g
+${mealIdeaNote.trim() ? `- Wunsch/Hinweis des Nutzers: "${mealIdeaNote.trim()}"` : ''}
+${mealIdeaPhoto ? '- WICHTIG: Nutze vorrangig die auf dem beigefügten Kühlschrank-/Vorratsfoto erkennbaren Zutaten!' : ''}
+
+REGELN:
+1. Alle Werte ("grams", "calories", "protein", "carbs", "sugar", "fat", "saturatedFat", "unsaturatedFat") gelten für die KOMPLETTE vorgeschlagene Portion (nicht pro 100g!).
+2. "description": 1 kurzer, konkreter Satz mit den Zutaten & ungefähren Mengen (z.B. "250g Skyr mit 1 Scoop Whey, 1 Banane und Zimt").
+3. Physikalische Konsistenz: calories ~= protein*4 + carbs*4 + fat*9, sugar <= carbs, saturatedFat <= fat, unsaturatedFat ~= fat - saturatedFat.
+4. "emoji": Genau ein passendes Emoji.`;
+
+      const parts = [{ text: prompt }];
+      if (mealIdeaPhoto) {
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: mealIdeaPhoto.split(',')[1] } });
+      }
+      const raw = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_SMART,
+        contents: [{ parts }],
+        responseSchema: GEMINI_SCHEMAS.mealIdeas,
+        thinkingLevel: 'LOW'
+      });
+      const parsed = parseGeminiJson(raw);
+      const ideas = (Array.isArray(parsed.ideas) ? parsed.ideas : []).slice(0, 3).map(id => ({
+        ...id,
+        id: generateId(),
+        emoji: extractFirstEmoji(id.emoji, '🍽️'),
+        grams: Math.max(20, Math.round(Number(id.grams) || 250)),
+        calories: Math.max(0, Math.round(Number(id.calories) || 0)),
+        protein: Math.max(0, Math.round((Number(id.protein) || 0) * 10) / 10),
+        carbs: Math.max(0, Math.round((Number(id.carbs) || 0) * 10) / 10),
+        sugar: Math.min(Math.max(0, Number(id.carbs) || 0), Math.max(0, Math.round((Number(id.sugar) || 0) * 10) / 10)),
+        fat: Math.max(0, Math.round((Number(id.fat) || 0) * 10) / 10),
+        saturatedFat: Math.min(Math.max(0, Number(id.fat) || 0), Math.max(0, Math.round((Number(id.saturatedFat) || 0) * 10) / 10)),
+        unsaturatedFat: Math.max(0, Math.round((Number(id.unsaturatedFat) || 0) * 10) / 10)
+      }));
+      setMealIdeas(ideas);
+      triggerHaptic('success');
+    } catch (e) {
+      showNotice(formatAiError(e, 'Ideen konnten nicht geladen werden'), 'error');
+    } finally {
+      setIsMealIdeasLoading(false);
+    }
+  }, [user, totals, mealIdeaNote, mealIdeaPhoto, showNotice]);
+
+  const trackMealIdea = useCallback((idea) => {
+    if (!idea) return;
+    const g = Math.max(20, Number(idea.grams) || 250);
+    const factorTo100 = 100 / g;
+    const foodObj = {
+      id: generateId(),
+      name: idea.name,
+      emoji: idea.emoji || '🍽️',
+      baseCalories: Math.round(idea.calories * factorTo100),
+      baseProtein: Math.round(idea.protein * factorTo100 * 10) / 10,
+      baseCarbs: Math.round(idea.carbs * factorTo100 * 10) / 10,
+      baseSugar: Math.round(idea.sugar * factorTo100 * 10) / 10,
+      baseFat: Math.round(idea.fat * factorTo100 * 10) / 10,
+      baseSaturatedFat: Math.round(idea.saturatedFat * factorTo100 * 10) / 10,
+      baseUnsaturatedFat: Math.round(idea.unsaturatedFat * factorTo100 * 10) / 10,
+      portionWeight: g
+    };
+    quickAddFood(foodObj, g, 'gram');
+    setShowMealIdeasModal(false);
+  }, [quickAddFood]);
+
+  const sendCoachFollowUp = useCallback(async (customQuestion = null) => {
+    const q = String(customQuestion !== null ? customQuestion : coachChatInput).trim();
+    if (!q || isCoachChatLoading) return;
+    if (!ensureApiKey()) return;
+    triggerHaptic('light');
+    const nextChat = [...coachChat, { id: generateId(), role: 'user', text: q }];
+    setCoachChat(nextChat);
+    setCoachChatInput('');
+    setIsCoachChatLoading(true);
+    try {
+      const historyPrompt = nextChat.map(m => `${m.role === 'user' ? 'Nutzer' : 'Coach'}: ${m.text}`).join('\n');
+      const prompt = `Du bist derselbe evidenzbasierte Ernährungs- & Fitness-Coach. Beantworte die Rückfrage des Nutzers kurz, konkret, direkt auf Deutsch (max. 3-5 knappe Sätze oder Bullet-Points, keine Markdown-Überschriften) auf Basis seiner echten Tagebuch-, Ziel- und Gewichtsdaten.
+
+KONTEXT & ANALYSE:
+${coachContextRef.current}
+Bisheriges Coaching-Ergebnis: ${JSON.stringify(aiCoachResult || {})}
+
+GESPRÄCHSVERLAUF:
+${historyPrompt}
+
+Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
+
+      const reply = await callGemini(user.geminiApiKey, {
+        model: GEMINI_MODEL_SMART,
+        contents: [{ parts: [{ text: prompt }] }],
+        thinkingLevel: 'LOW'
+      });
+      setCoachChat(prev => [...prev, { id: generateId(), role: 'model', text: reply.trim() }]);
+      triggerHaptic('success');
+    } catch (e) {
+      showNotice(formatAiError(e, 'Antwort fehlgeschlagen'), 'error');
+    } finally {
+      setIsCoachChatLoading(false);
+    }
+  }, [coachChatInput, coachChat, isCoachChatLoading, aiCoachResult, user, showNotice]);
+
   const openEdit = item => {
     triggerHaptic('light');
     const rawF = Number(item.baseFat ?? 0);
@@ -3246,6 +3833,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       id: item.id,
       isRecipe: item.isRecipe,
       timestamp: item.timestamp,
+      mealType: item.mealType || inferMealType(item.timestamp),
       name: item.name,
       calories: Math.round(Number(item.baseCalories ?? 0)),
       protein: Math.round(Number(item.baseProtein ?? 0) * 10) / 10,
@@ -3304,10 +3892,12 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
 
     const effectiveMode = (unitInfo && entryUnitMode === 'unit') ? 'unit' : 'gram';
 
+    const entryTs = food.timestamp || Date.now();
     const entry = {
       id: food.id || generateId(),
       isRecipe: Boolean(food.isRecipe),
-      timestamp: food.timestamp || Date.now(),
+      timestamp: entryTs,
+      mealType: food.mealType || inferMealType(entryTs),
       name: baseProps.name,
       instanceId: editingInstanceId || generateId(),
       amount: safeAmount,
@@ -3660,14 +4250,14 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     `}
     ${showApiKeyBanner && html`
       <div className="fixed inset-0 bg-slate-950/85 z-[550] backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200" onClick=${() => setShowApiKeyBanner(false)}>
-        <div className="w-full max-w-sm glass-card rounded-[2.5rem] p-6 space-y-4 border border-brand-500/30 shadow-[0_0_35px_rgba(139,92,246,0.35)] text-center animate-in zoom-in-95 duration-200" onClick=${e => e.stopPropagation()}>
+        <div className="w-full max-w-sm apple-sheet rounded-[2.4rem] p-6 space-y-4 text-center animate-apple-sheet" onClick=${e => e.stopPropagation()}>
           <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-2xl shadow-inner">
             🔑
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-lg font-black text-white">Gemini API Key fehlt</h3>
+            <h3 className="text-lg font-bold tracking-tight text-white">Gemini API Key fehlt</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Für die KI-Funktionen (Foto-Scan, KI-Text, Coach & Ziel-Rechner) wird dein kostenloser Google Gemini API Key benötigt.
+              Für die KI-Funktionen (Foto-Scan, Sprach-Tracking, Essens-Ideen, Coach & Ziel-Rechner) wird dein kostenloser Google Gemini API Key benötigt.
             </p>
           </div>
           <div className="flex flex-col gap-2 pt-1">
@@ -3679,6 +4269,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                 setShowActivityModal(false);
                 setShowAiCoach(false);
                 setShowAiModal(false);
+                setShowMealIdeasModal(false);
                 setView('profile');
               }}
               className="w-full py-3.5 apple-btn-primary text-slate-950 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all"
@@ -3780,6 +4371,24 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
             ${Number(showDetails?.unsaturatedFat !== undefined ? showDetails.unsaturatedFat : Math.max(0, (Number(showDetails?.fat) || 0) - (Number(showDetails?.saturatedFat) || 0))).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
           </div>
         </div>
+        ${(() => {
+          const curMeal = showDetails?.mealType || inferMealType(showDetails?.timestamp);
+          return html`
+            <div className="grid grid-cols-4 gap-1.5">
+              ${MEAL_GROUPS.map(m => html`
+                <button
+                  key=${m.id}
+                  type="button"
+                  onClick=${() => updateEntryMealType(showDetails?.instanceId, m.id)}
+                  className=${`py-2 px-1 rounded-xl text-[10px] font-bold border transition-all active:scale-95 flex flex-col items-center gap-0.5 ${curMeal === m.id ? 'bg-brand-500/18 border-brand-400/50 text-brand-300' : 'bg-slate-900/70 border-white/8 text-slate-400 hover:text-white'}`}
+                >
+                  <span className="text-xs leading-none">${m.emoji}</span>
+                  <span className="truncate max-w-full">${m.label}</span>
+                </button>
+              `)}
+            </div>
+          `;
+        })()}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -3885,7 +4494,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                 <${MinusIcon} size=${19}/>
                 <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight leading-none text-slate-400 whitespace-nowrap truncate max-w-full">-1 ${unitInfo.unitName}</span>
               </button>
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400 focus-within:shadow-[0_0_25px_rgba(139,92,246,0.45)] focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
+              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/70 focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
                 <div className="flex items-baseline justify-center gap-1.5 w-full min-w-0">
                   <input
                     type="text"
@@ -3945,7 +4554,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
                 <${MinusIcon} size=${19}/>
                 <span className="text-[8.5px] sm:text-[9px] font-black uppercase leading-none text-slate-400">-50g</span>
               </button>
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400 focus-within:shadow-[0_0_25px_rgba(139,92,246,0.45)] focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
+              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/70 focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
                 <div className="flex items-baseline justify-center gap-1.5 w-full min-w-0">
                   <input
                     type="number"
@@ -4188,7 +4797,7 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
       setSelectedDate(todayStr);
     }} className="ml-0.5 text-[10px] font-bold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all">Heute</button>
   `}
-</div></div><div className="flex gap-2"><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${20}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-3 glass-card rounded-[1.2rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${20} className="text-brand-400"/></button></div></div>
+</div></div><div className="flex gap-1.5"><button onClick=${openWeightModal} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-emerald-400 flex items-center gap-1" title="Gewichts-Tracker"><${ScaleIcon} size=${19}/>${latestWeightEntry && html`<span className="text-[10px] font-bold tabular-nums text-slate-200 hidden sm:inline">${String(latestWeightEntry.weight).replace('.', ',')}</span>`}</button><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${19}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${19} className="text-brand-400"/></button></div></div>
 <div className="relative">
   ${Math.abs(dayDragX) > 12 && !dayExitDir && (() => {
     const isPrev = dayDragX > 0;
@@ -4269,11 +4878,31 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
   `;
 })()}</div></div>
 <div className="space-y-4">
-  <div className="flex justify-between items-center px-4">
-    <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">📅 Tagebuch</h3>
-    <button onClick=${() => { triggerHaptic('light'); setEditingInstanceId(null); setActivityDraft(null); setShowActivityModal(true); setActivityStep('input'); }} className="text-[10px] font-bold tracking-wide text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 hover:bg-amber-500/20 active:scale-95 transition-all flex items-center gap-1">
-      <${ZapIcon} size=${11} className="text-amber-400"/> + Aktivität
-    </button>
+  <div className="flex justify-between items-center gap-2 px-1">
+    <div className="flex items-center gap-2">
+      <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] pl-2">📅 Tagebuch</h3>
+      <button
+        type="button"
+        onClick=${() => { triggerHaptic('light'); setGroupByMeals(v => !v); }}
+        className=${`text-[10px] font-bold px-2.5 py-1 rounded-full border transition-all active:scale-95 ${groupByMeals ? 'bg-brand-500/18 border-brand-400/35 text-brand-300' : 'bg-slate-900/70 border-white/10 text-slate-400 hover:text-white'}`}
+        title="Zwischen einfacher Liste und Mahlzeiten-Blöcken wechseln"
+      >
+        ${groupByMeals ? '☀️ Mahlzeiten' : 'Liste'}
+      </button>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick=${() => { triggerHaptic('light'); setMealIdeas([]); setMealIdeaPhoto(null); setMealIdeaNote(''); setShowMealIdeasModal(true); }}
+        className="text-[10px] font-bold tracking-wide text-brand-300 bg-brand-500/12 px-2.5 py-1 rounded-full border border-brand-400/25 hover:bg-brand-500/20 active:scale-95 transition-all flex items-center gap-1"
+        title="Was soll ich heute noch essen?"
+      >
+        💡 Idee
+      </button>
+      <button onClick=${() => { triggerHaptic('light'); setEditingInstanceId(null); setActivityDraft(null); setShowActivityModal(true); setActivityStep('input'); }} className="text-[10px] font-bold tracking-wide text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20 hover:bg-amber-500/20 active:scale-95 transition-all flex items-center gap-1">
+        <${ZapIcon} size=${11} className="text-amber-400"/> + Aktivität
+      </button>
+    </div>
   </div>
   <div className="space-y-3">${!dailyLog.items || dailyLog.items.length === 0 ? html`
     <div className="glass-card rounded-[2rem] px-5 py-7 text-center space-y-4 border border-white/[0.06]">
@@ -4309,18 +4938,65 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         </div>
       `}
     </div>
-  ` : [...dailyLog.items].reverse().map(item => html`<${SwipeableLogItem} key=${item.instanceId} item=${item} onSelect=${(selected) => { triggerHaptic('light'); setShowDetails(selected); }} onSelectActivity=${(act) => {
-    triggerHaptic('light');
-    setActivityDraft({
-      name: act.name,
-      emoji: act.emoji || '⚡',
-      durationMinutes: act.durationMinutes || 30,
-      burnedCalories: act.burnedCalories || act.calories || 200
-    });
-    setEditingInstanceId(act.instanceId);
-    setActivityStep('preview');
-    setShowActivityModal(true);
-  }} onDelete=${deleteDiaryItem}/>`)}</div>
+  ` : (() => {
+    const renderLogCard = (item) => html`<${SwipeableLogItem} key=${item.instanceId} item=${item} onSelect=${(selected) => { triggerHaptic('light'); setShowDetails(selected); }} onSelectActivity=${(act) => {
+      triggerHaptic('light');
+      setActivityDraft({
+        name: act.name,
+        emoji: act.emoji || '⚡',
+        durationMinutes: act.durationMinutes || 30,
+        burnedCalories: act.burnedCalories || act.calories || 200
+      });
+      setEditingInstanceId(act.instanceId);
+      setActivityStep('preview');
+      setShowActivityModal(true);
+    }} onDelete=${deleteDiaryItem}/>`;
+
+    if (!groupByMeals) {
+      return [...dailyLog.items].reverse().map(renderLogCard);
+    }
+
+    const foodItems = dailyLog.items.filter(i => !i.isActivity);
+    const activityItems = dailyLog.items.filter(i => i.isActivity);
+    return html`
+      <div className="space-y-4">
+        ${MEAL_GROUPS.map(group => {
+          const groupItems = foodItems.filter(i => (i.mealType || inferMealType(i.timestamp)) === group.id);
+          if (groupItems.length === 0) return null;
+          const gKcal = Math.round(groupItems.reduce((s, i) => s + (Number(i.calories) || 0), 0));
+          const gP = Math.round(groupItems.reduce((s, i) => s + (Number(i.protein) || 0), 0));
+          return html`
+            <div key=${group.id} className="space-y-1.5">
+              <div className="flex items-center justify-between px-3 py-0.5 tabular-nums">
+                <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+                  <span>${group.emoji}</span>
+                  <span>${group.label}</span>
+                </span>
+                <span className="text-[10px] font-bold text-slate-400">
+                  <span className="text-brand-400">${gKcal} kcal</span> · <span className="text-fuchsia-400">P ${gP}g</span>
+                </span>
+              </div>
+              <div>${groupItems.map(renderLogCard)}</div>
+            </div>
+          `;
+        })}
+        ${activityItems.length > 0 && html`
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between px-3 py-0.5 tabular-nums">
+              <span className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                <span>⚡</span>
+                <span>Aktivitäten</span>
+              </span>
+              <span className="text-[10px] font-bold text-amber-400">
+                -${Math.round(activityItems.reduce((s, i) => s + (Number(i.burnedCalories || i.calories) || 0), 0))} kcal
+              </span>
+            </div>
+            <div>${activityItems.map(renderLogCard)}</div>
+          </div>
+        `}
+      </div>
+    `;
+  })()}</div>
 </div>
   </div>
 </div>
@@ -4333,7 +5009,17 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
     setView('dashboard');
     setSearchQuery('');
     setApiResults([]);
-  }} className="p-3 glass-card rounded-2xl active:scale-90 transition-all"><${ArrowLeftIcon} size=${20}/></button><h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Tracken</h2></div><div className="flex gap-2 relative"><div className="flex-1 relative"><input type="text" placeholder="Suchen oder für KI beschreiben..." ref=${searchInputRef} value=${searchQuery} onChange=${e => setSearchQuery(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && searchQuery.trim().length >= 2) handleAiTextClick(); }} className=${`w-full p-3.5 ${searchQuery.trim().length >= 2 ? 'pr-24' : 'pr-12'} bg-slate-900 border border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-brand-500 text-white font-semibold shadow-inner text-sm sm:text-base`}/>${searchQuery ? html`<div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">${searchQuery.trim().length >= 2 && html`<button type="button" onClick=${handleAiTextClick} disabled=${isThinking} className="px-2.5 py-1.5 bg-brand-500/20 hover:bg-brand-500/30 border border-brand-500/40 text-brand-300 rounded-xl text-[10px] font-bold tracking-wide flex items-center gap-1 active:scale-95 transition-all" title="Mit KI analysieren">${isThinking ? html`<${LoaderIcon} size=${12}/>` : html`<${SparklesIcon} size=${12} className="text-brand-400"/>`} KI</button>`}<button type="button" onClick=${() => { triggerHaptic('light'); setSearchQuery(''); }} className="p-1.5 text-slate-400 hover:text-white active:scale-90 transition-all"><${XIcon} size=${17}/></button></div>` : html`<div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"><${SearchIcon} size=${18}/></div>`}</div><button onClick=${startBarcodeScan} className="w-20 apple-btn-primary rounded-2xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all text-slate-950"><${BarcodeIcon} size=${20}/><span className="text-[9px] font-bold">Barcode</span></button></div></div><div className="space-y-2.5 mb-3.5 sm:mb-4"><div className="grid grid-cols-3 gap-2.5"><button onClick=${() => {
+  }} className="p-3 glass-card rounded-2xl active:scale-90 transition-all"><${ArrowLeftIcon} size=${20}/></button><h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Tracken</h2></div>${isRecordingVoice ? html`
+  <div className="flex items-center gap-2 bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3.5 py-2.5">
+    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"/>
+    <div className="flex-1 min-w-0">
+      <div className="text-xs font-bold text-white">Höre zu... sprich dein Essen ein</div>
+      <div className="text-[10px] font-semibold text-rose-300 tabular-nums">0:${String(voiceSeconds).padStart(2, '0')}</div>
+    </div>
+    <button type="button" onClick=${cancelVoiceRecording} className="p-2 rounded-xl bg-slate-800/90 text-slate-300 hover:text-white active:scale-90 transition-all" aria-label="Aufnahme abbrechen"><${XIcon} size=${16}/></button>
+    <button type="button" onClick=${stopVoiceRecording} className="px-3.5 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"><${SquareIcon} size=${12}/> Fertig</button>
+  </div>
+` : html`<div className="flex gap-2 relative"><div className="flex-1 relative"><input type="text" placeholder="Suchen oder für KI beschreiben..." ref=${searchInputRef} value=${searchQuery} onChange=${e => setSearchQuery(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && searchQuery.trim().length >= 2) handleAiTextClick(); }} className=${`w-full p-3.5 ${searchQuery.trim().length >= 2 ? 'pr-24' : 'pr-12'} bg-slate-900 border border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-brand-500 text-white font-semibold shadow-inner text-sm sm:text-base`}/>${searchQuery ? html`<div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">${searchQuery.trim().length >= 2 && html`<button type="button" onClick=${handleAiTextClick} disabled=${isThinking} className="px-2.5 py-1.5 bg-brand-500/20 hover:bg-brand-500/30 border border-brand-500/40 text-brand-300 rounded-xl text-[10px] font-bold tracking-wide flex items-center gap-1 active:scale-95 transition-all" title="Mit KI analysieren">${isThinking ? html`<${LoaderIcon} size=${12}/>` : html`<${SparklesIcon} size=${12} className="text-brand-400"/>`} KI</button>`}<button type="button" onClick=${() => { triggerHaptic('light'); setSearchQuery(''); }} className="p-1.5 text-slate-400 hover:text-white active:scale-90 transition-all"><${XIcon} size=${17}/></button></div>` : html`<button type="button" onClick=${startVoiceRecording} disabled=${isThinking} aria-label="Per Sprache tracken" title="Sprach-Tracking" className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-400/25 text-brand-300 active:scale-90 transition-all touch-manipulation"><${MicIcon} size=${17}/></button>`}</div><button onClick=${startBarcodeScan} className="w-20 apple-btn-primary rounded-2xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all text-slate-950"><${BarcodeIcon} size=${20}/><span className="text-[9px] font-bold">Barcode</span></button></div>`}</div><div className="space-y-2.5 mb-3.5 sm:mb-4"><div className="grid grid-cols-3 gap-2.5"><button onClick=${() => {
     triggerHaptic('light');
     const manualUnit = getSmartFoodUnit({ name: searchQuery || '' });
     setSelectedFood({
@@ -5238,7 +5924,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
     <div className="flex items-center justify-between">
       <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💾</span> Backup & App</h4>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v5.5 Live</span>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v6.0 Live</span>
     </div>
     <div className="flex gap-3">
       <button onClick=${() => {
@@ -5251,6 +5937,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
           logs: JSON.parse(localStorage.getItem('kTrackAllLogs') || '{}'),
           recipes: JSON.parse(localStorage.getItem('kTrackRecipes') || '[]'),
           hiddenFoods: JSON.parse(localStorage.getItem('kTrackHiddenFoods') || '[]'),
+          weights: JSON.parse(localStorage.getItem('kTrackWeights') || '{}'),
         };
         const oldLogRaw = localStorage.getItem('kTrackLog');
         if (oldLogRaw && oldLogRaw !== "null") data.oldLog = JSON.parse(oldLogRaw);
@@ -5300,6 +5987,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
                 if (data.logs) localStorage.setItem('kTrackAllLogs', JSON.stringify(data.logs));
                 if (data.recipes) localStorage.setItem('kTrackRecipes', JSON.stringify(data.recipes));
                 if (data.hiddenFoods) localStorage.setItem('kTrackHiddenFoods', JSON.stringify(data.hiddenFoods));
+                if (data.weights && typeof data.weights === 'object') localStorage.setItem('kTrackWeights', JSON.stringify(data.weights));
                 triggerSuccessToast('Backup importiert – lade neu...');
                 setTimeout(() => window.location.reload(), 650);
               }
@@ -5371,17 +6059,31 @@ ${showCalendarModal && (() => {
   };
 
   let tracked7 = 0, sumKcal7 = 0, sumP7 = 0;
-  for (let i = 0; i < 7; i++) {
+  const weekdayShort = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const days7 = [];
+  for (let i = 6; i >= 0; i--) {
     const dStr = addDaysToDateStr(todayStr, -i);
     const info = getDaySummary(dStr);
+    const kcal = info ? Math.round(info.kcal) : 0;
     if (info && info.kcal > 0) {
       tracked7++;
       sumKcal7 += info.kcal;
       sumP7 += info.protein;
     }
+    const wdIdx = new Date(dStr + 'T12:00:00').getDay();
+    days7.push({
+      dateStr: dStr,
+      wd: weekdayShort[wdIdx],
+      kcal,
+      status: info ? info.status : 'empty',
+      isToday: dStr === todayStr
+    });
   }
   const avgKcal7 = tracked7 > 0 ? Math.round(sumKcal7 / tracked7) : 0;
   const avgP7 = tracked7 > 0 ? Math.round(sumP7 / tracked7) : 0;
+  const maxKcal7 = Math.max(...days7.map(d => d.kcal), 0);
+  const chartMaxKcal = Math.max(Math.round(baseGoalKcal * 1.25), maxKcal7, 500);
+  const goalLineBottomPct = Math.min(92, Math.max(12, Math.round((baseGoalKcal / chartMaxKcal) * 100)));
 
   return html`
     <div className="fixed inset-0 bg-slate-950/95 z-[400] backdrop-blur-xl animate-in fade-in duration-300" onClick=${() => { triggerHaptic('light'); setShowCalendarModal(false); }}/>
@@ -5426,7 +6128,7 @@ ${showCalendarModal && (() => {
           let baseClass = "relative aspect-square flex flex-col items-center justify-center rounded-2xl text-sm active:scale-90 transition-all border ";
           let dotClass = "";
           if (isSelected) {
-            baseClass += "bg-brand-500 text-slate-950 font-black border-brand-400 shadow-[0_0_15px_rgba(139,92,246,0.5)]";
+            baseClass += "bg-brand-500 text-slate-950 font-black border-brand-400";
             dotClass = "bg-slate-950";
           } else if (summary) {
             if (summary.status === 'onTarget') {
@@ -5462,6 +6164,55 @@ ${showCalendarModal && (() => {
         <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-400"/>Im Ziel</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-brand-400"/>Offen</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-400"/>Über Ziel</span>
+      </div>
+
+      <div className="bg-slate-900/75 rounded-2xl p-3.5 border border-white/8 space-y-2.5 tabular-nums">
+        <div className="flex items-center justify-between text-[10px] font-bold">
+          <span className="text-slate-400 uppercase tracking-wider">7-Tage-Wochenbilanz</span>
+          <span className="text-slate-400">Ziel ${baseGoalKcal} kcal</span>
+        </div>
+        <div className="relative h-24 pt-3 flex items-end justify-between gap-2" role="img" aria-label=${`7-Tage-Kalorienverlauf, Durchschnitt ${avgKcal7} kcal bei Ziel ${baseGoalKcal} kcal`}>
+          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/25" style=${{ bottom: `${goalLineBottomPct}%` }}/>
+          ${days7.map(d => {
+            const pct = d.kcal > 0 ? Math.max(8, Math.min(100, Math.round((d.kcal / chartMaxKcal) * 100))) : 3;
+            const barColor = d.status === 'onTarget'
+              ? 'bg-emerald-400'
+              : d.status === 'over'
+                ? 'bg-rose-400'
+                : d.status === 'under'
+                  ? 'bg-brand-400'
+                  : 'bg-white/10';
+            const isSel = selectedDate === d.dateStr;
+            return html`
+              <button
+                key=${d.dateStr}
+                type="button"
+                onClick=${() => {
+                  triggerHaptic('light');
+                  setSelectedDate(d.dateStr);
+                  setShowCalendarModal(false);
+                }}
+                aria-label=${`${d.wd} (${d.dateStr}): ${d.kcal} kcal`}
+                className="flex-1 h-full flex flex-col items-center justify-end gap-1 group active:scale-95 transition-transform"
+              >
+                <div className="w-full flex-1 flex items-end justify-center relative">
+                  <div
+                    className=${`w-full max-w-[22px] rounded-t-lg transition-all duration-300 ${barColor} ${isSel ? 'ring-2 ring-white/80' : ''}`}
+                    style=${{ height: `${pct}%` }}
+                  />
+                </div>
+              </button>
+            `;
+          })}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          ${days7.map(d => html`
+            <div key=${d.dateStr + '-lbl'} className="flex-1 text-center">
+              <div className=${`text-[10px] font-bold ${d.isToday ? 'text-white' : 'text-slate-500'}`}>${d.wd}</div>
+              <div className="text-[9px] text-slate-500 font-semibold">${d.kcal > 0 ? d.kcal : '–'}</div>
+            </div>
+          `)}
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 bg-slate-900/80 rounded-2xl p-3 border border-white/8 text-center tabular-nums">
@@ -5575,12 +6326,435 @@ ${showAiCoach && html`
               </ul>
             </div>
           </div>
-          <button onClick=${() => { triggerHaptic('light'); setAiCoachResult(null); }} className="w-full py-4 text-slate-500 font-bold text-xs uppercase tracking-widest bg-slate-800 rounded-2xl active:scale-95 transition-all">Neue Analyse</button>
+
+          <div className="pt-2 border-t border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💬</span> Nachfragen an den Coach</h4>
+              ${coachChat.length > 0 && html`<span className="text-[10px] text-slate-500">${Math.ceil(coachChat.length / 2)} Fragen</span>`}
+            </div>
+
+            ${coachChat.length === 0 && html`
+              <div className="flex flex-wrap gap-1.5">
+                ${['Protein leichter voll bekommen?', 'Passt mein Kalorienziel?', 'Gute Snack-Ideen für abends?'].map(q => html`
+                  <button
+                    key=${q}
+                    type="button"
+                    disabled=${isCoachChatLoading}
+                    onClick=${() => sendCoachFollowUp(q)}
+                    className="text-[11px] font-semibold text-slate-300 bg-slate-900/90 hover:bg-slate-800 border border-white/10 px-3 py-1.5 rounded-full active:scale-95 transition-all"
+                  >
+                    ${q}
+                  </button>
+                `)}
+              </div>
+            `}
+
+            ${coachChat.length > 0 && html`
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-0.5">
+                ${coachChat.map(msg => html`
+                  <div key=${msg.id} className=${`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div className=${`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed whitespace-pre-line ${msg.role === 'user' ? 'bg-brand-500/20 border border-brand-500/35 text-white rounded-br-md font-medium' : 'bg-slate-900/90 border border-white/10 text-slate-200 rounded-bl-md'}`}>
+                      ${msg.text}
+                    </div>
+                  </div>
+                `)}
+                ${isCoachChatLoading && html`
+                  <div className="flex justify-start">
+                    <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-900/90 border border-white/10 text-xs text-slate-400 flex items-center gap-2">
+                      <${LoaderIcon} size=${14} className="text-brand-400"/> Coach denkt nach...
+                    </div>
+                  </div>
+                `}
+              </div>
+            `}
+
+            <form
+              onSubmit=${(e) => { e.preventDefault(); sendCoachFollowUp(); }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value=${coachChatInput}
+                onChange=${e => setCoachChatInput(e.target.value)}
+                disabled=${isCoachChatLoading}
+                placeholder="Stelle eine Rückfrage..."
+                className="flex-1 min-w-0 bg-slate-900/95 border border-white/12 rounded-2xl px-3.5 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-brand-500/50"
+              />
+              <button
+                type="submit"
+                disabled=${isCoachChatLoading || !coachChatInput.trim()}
+                aria-label="Frage senden"
+                className="p-3 rounded-2xl apple-btn-primary text-slate-950 disabled:opacity-40 active:scale-95 transition-all shrink-0"
+              >
+                ${isCoachChatLoading ? html`<${LoaderIcon} size=${16}/>` : html`<${SendIcon} size=${16}/>`}
+              </button>
+            </form>
+          </div>
+
+          <button onClick=${() => { triggerHaptic('light'); setAiCoachResult(null); setCoachChat([]); setCoachChatInput(''); }} className="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest bg-slate-800 rounded-2xl active:scale-95 transition-all">Neue Analyse</button>
         </div>
       `}
     </div>
   </div>
 `}
+
+${voiceItemsDraft && (() => {
+  const selectedCount = voiceItemsDraft.filter(i => i.selected && Number(i.amount) > 0).length;
+  const totalVoiceKcal = Math.round(voiceItemsDraft.reduce((s, i) => s + (i.selected ? (Number(i.calories) || 0) * ((Number(i.amount) || 0) / 100) : 0), 0));
+  return html`
+    <div className="fixed inset-0 bg-slate-950/90 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${() => { triggerHaptic('light'); setVoiceItemsDraft(null); setVoiceTranscript(''); }}/>
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[88dvh] flex flex-col">
+      <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setVoiceItemsDraft(null); setVoiceTranscript(''); }}/>
+      <div className="flex items-center justify-between shrink-0">
+        <div>
+          <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2"><span>🎙️</span> Sprach-Eintrag</h3>
+          <p className="text-[11px] text-slate-400">${voiceItemsDraft.length} ${voiceItemsDraft.length === 1 ? 'Lebensmittel' : 'Lebensmittel'} erkannt · ${totalVoiceKcal} kcal</p>
+        </div>
+        <button type="button" onClick=${() => { triggerHaptic('light'); setVoiceItemsDraft(null); setVoiceTranscript(''); }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
+      </div>
+
+      ${voiceTranscript && html`
+        <div className="px-3.5 py-2.5 rounded-2xl bg-slate-900/80 border border-white/8 text-xs text-slate-300 italic shrink-0">
+          „${voiceTranscript}“
+        </div>
+      `}
+
+      <div className="space-y-2.5 overflow-y-auto pr-0.5 flex-1 min-h-0">
+        ${voiceItemsDraft.map((item, idx) => {
+          const grams = Math.max(0, Number(item.amount) || 0);
+          const f = grams / 100;
+          const kcal = Math.round((Number(item.calories) || 0) * f);
+          const p = Math.round((Number(item.protein) || 0) * f);
+          const c = Math.round((Number(item.carbs) || 0) * f);
+          const fat = Math.round((Number(item.fat) || 0) * f);
+          return html`
+            <div key=${item.tempId || idx} className=${`p-3.5 rounded-2xl border transition-all flex items-center gap-3 ${item.selected ? 'bg-slate-900/90 border-white/12' : 'bg-slate-900/40 border-white/5 opacity-55'}`}>
+              <button
+                type="button"
+                aria-label=${item.selected ? `${item.name} abwählen` : `${item.name} auswählen`}
+                onClick=${() => {
+                  triggerHaptic('light');
+                  setVoiceItemsDraft(prev => prev.map((it, i) => i === idx ? { ...it, selected: !it.selected } : it));
+                }}
+                className=${`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition-all ${item.selected ? 'bg-brand-500 border-brand-400 text-slate-950' : 'bg-slate-800 border-white/15 text-transparent'}`}
+              >
+                <${CheckIcon} size=${14}/>
+              </button>
+              <div className="w-9 h-9 rounded-xl bg-slate-800/90 flex items-center justify-center text-xl shrink-0">${item.emoji || '🍽️'}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-bold text-white truncate">${item.name}</div>
+                <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                  <span className="text-brand-300 font-bold">${kcal} kcal</span> · P ${p}g · K ${c}g · F ${fat}g
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0 bg-slate-950/90 border border-white/12 rounded-xl px-2 py-1.5">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value=${item.amount}
+                  onChange=${e => {
+                    const val = e.target.value.replace(/[^0-9.,]/g, '');
+                    const num = parseDecimalInput(val);
+                    setVoiceItemsDraft(prev => prev.map((it, i) => i === idx ? { ...it, amount: val === '' ? '' : num } : it));
+                  }}
+                  className="w-11 bg-transparent text-right text-xs font-bold text-white outline-none tabular-nums"
+                />
+                <span className="text-[10px] font-bold text-slate-500">g</span>
+              </div>
+            </div>
+          `;
+        })}
+      </div>
+
+      <div className="pt-1 flex gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick=${() => { triggerHaptic('light'); setVoiceItemsDraft(null); setVoiceTranscript(''); }}
+          className="px-4 py-3.5 rounded-2xl bg-slate-800/90 border border-white/10 text-slate-300 font-bold text-xs active:scale-95 transition-all"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          onClick=${saveVoiceChecklist}
+          disabled=${selectedCount === 0}
+          className="flex-1 py-3.5 rounded-2xl apple-btn-primary text-slate-950 font-bold text-xs disabled:opacity-40 active:scale-[0.98] transition-all"
+        >
+          ${selectedCount === 1 ? '1 Eintrag hinzufügen' : `Alle ${selectedCount} Einträge hinzufügen`}
+        </button>
+      </div>
+    </div>
+  `;
+})()}
+
+${showMealIdeasModal && (() => {
+  const effTarget = (Number(user.target) || 2000) + (totals.burnedKcal || 0);
+  const remKcal = Math.max(0, Math.round(effTarget - totals.kcal));
+  const remP = Math.max(0, Math.round((Number(user.targetP) || 150) - totals.p));
+  const remC = Math.max(0, Math.round((Number(user.targetC) || 250) - totals.c));
+  const remF = Math.max(0, Math.round((Number(user.targetF) || 70) - totals.f));
+  return html`
+    <div className="fixed inset-0 bg-slate-950/90 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${() => { if (!isMealIdeasLoading) { triggerHaptic('light'); setShowMealIdeasModal(false); } }}/>
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[88dvh] overflow-y-auto">
+      <${SheetGrabber} onClose=${() => { if (!isMealIdeasLoading) { triggerHaptic('light'); setShowMealIdeasModal(false); } }}/>
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2"><span>🧊</span> Was soll ich noch essen?</h3>
+          <p className="text-[11px] text-slate-400">Passend zu deinen offenen Rest-Makros</p>
+        </div>
+        <button type="button" onClick=${() => { if (!isMealIdeasLoading) { triggerHaptic('light'); setShowMealIdeasModal(false); } }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5 bg-slate-900/85 border border-white/8 rounded-2xl p-2.5 text-center tabular-nums">
+        <div>
+          <div className="text-[9px] font-bold text-slate-500 uppercase">Offen</div>
+          <div className="text-xs font-black text-brand-400">${remKcal} kcal</div>
+        </div>
+        <div>
+          <div className="text-[9px] font-bold text-slate-500 uppercase">Protein</div>
+          <div className="text-xs font-black text-fuchsia-400">${remP}g</div>
+        </div>
+        <div>
+          <div className="text-[9px] font-bold text-slate-500 uppercase">Carbs</div>
+          <div className="text-xs font-black text-sky-400">${remC}g</div>
+        </div>
+        <div>
+          <div className="text-[9px] font-bold text-slate-500 uppercase">Fett</div>
+          <div className="text-xs font-black text-amber-400">${remF}g</div>
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <input
+          ref=${mealIdeaFileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange=${async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+              const resized = await resizeImage(file, 1280, 0.8);
+              setMealIdeaPhoto(resized);
+              triggerHaptic('light');
+            } catch (err) {
+              showNotice('Foto konnte nicht geladen werden.', 'error');
+            }
+          }}
+        />
+        ${mealIdeaPhoto ? html`
+          <div className="relative rounded-2xl overflow-hidden border border-white/12 bg-slate-900/90 flex items-center gap-3 p-2.5">
+            <img src=${mealIdeaPhoto} alt="Kühlschrank-Foto" className="w-14 h-14 rounded-xl object-cover shrink-0"/>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-bold text-white">Kühlschrank-Foto bereit</div>
+              <div className="text-[10px] text-slate-400">Zutaten werden automatisch berücksichtigt</div>
+            </div>
+            <button type="button" onClick=${() => { triggerHaptic('light'); setMealIdeaPhoto(null); }} className="p-2 rounded-full bg-slate-800 text-slate-300 active:scale-90"><${XIcon} size=${15}/></button>
+          </div>
+        ` : html`
+          <button
+            type="button"
+            onClick=${() => { triggerHaptic('light'); mealIdeaFileRef.current?.click(); }}
+            className="w-full py-3 px-4 rounded-2xl bg-slate-900/85 border border-dashed border-white/15 hover:border-brand-500/40 text-xs font-semibold text-slate-300 flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+          >
+            <${CameraIcon} size=${16} className="text-brand-400"/> Kühlschrank-Foto hinzufügen (optional)
+          </button>
+        `}
+
+        <input
+          type="text"
+          value=${mealIdeaNote}
+          onChange=${e => setMealIdeaNote(e.target.value)}
+          placeholder="Wunsch? z. B. warm, süß, in 5 Min., kein Shake..."
+          className="w-full bg-slate-900/90 border border-white/12 rounded-2xl px-4 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-brand-500/50"
+        />
+
+        <button
+          type="button"
+          onClick=${fetchMealIdeas}
+          disabled=${isMealIdeasLoading}
+          className="w-full py-3.5 rounded-2xl apple-btn-primary text-slate-950 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-all"
+        >
+          ${isMealIdeasLoading ? html`<${LoaderIcon} size=${16}/> Suche Ideen...` : html`<${SparklesIcon} size=${16}/> ${mealIdeas.length > 0 ? 'Neue Ideen vorschlagen' : '3 Ideen vorschlagen'}`}
+        </button>
+      </div>
+
+      ${mealIdeas.length > 0 && html`
+        <div className="space-y-2.5 pt-1">
+          ${mealIdeas.map(idea => html`
+            <div key=${idea.id} className="p-4 rounded-2xl bg-slate-900/90 border border-white/10 space-y-2.5">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-slate-800/90 flex items-center justify-center text-2xl shrink-0">${idea.emoji}</div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-white leading-snug">${idea.name}</div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed mt-0.5">${idea.description}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick=${() => trackMealIdea(idea)}
+                  className="shrink-0 px-3 py-2 rounded-xl bg-brand-500/20 border border-brand-500/40 text-brand-300 font-bold text-[11px] active:scale-95 transition-all"
+                >
+                  + Tracken
+                </button>
+              </div>
+              <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-white/8 tabular-nums">
+                <span className="font-bold text-brand-400">${idea.calories} kcal <span className="text-slate-500 font-medium">· ~${idea.grams}g</span></span>
+                <span className="text-slate-400">
+                  <span className="text-fuchsia-400 font-semibold">P ${idea.protein}g</span> · <span className="text-sky-400 font-semibold">K ${idea.carbs}g</span> · <span className="text-amber-400 font-semibold">F ${idea.fat}g</span>
+                </span>
+              </div>
+            </div>
+          `)}
+        </div>
+      `}
+    </div>
+  `;
+})()}
+
+${showWeightModal && (() => {
+  const chartData = weightSeries.slice(-14);
+  const latest = weightSeries.length > 0 ? weightSeries[weightSeries.length - 1] : null;
+  const prevRef = weightSeries.length >= 2 ? weightSeries[Math.max(0, weightSeries.length - 8)] : null;
+  const trendDelta = (latest && prevRef) ? Math.round((latest.trend - prevRef.trend) * 10) / 10 : null;
+  const stepWeight = (delta) => {
+    triggerHaptic('light');
+    const cur = parseDecimalInput(weightInput) || latest?.weight || 75;
+    const next = Math.max(25, Math.min(300, Math.round((cur + delta) * 10) / 10));
+    setWeightInput(String(next).replace('.', ','));
+  };
+
+  let svgEl = null;
+  if (chartData.length >= 2) {
+    const vals = chartData.flatMap(d => [d.weight, d.trend]);
+    const minVal = Math.floor((Math.min(...vals) - 0.5) * 2) / 2;
+    const maxVal = Math.ceil((Math.max(...vals) + 0.5) * 2) / 2;
+    const span = Math.max(1, maxVal - minVal);
+    const W = 300, H = 120, padL = 36, padR = 12, padT = 12, padB = 18;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const xAt = (i) => padL + (chartData.length > 1 ? (i / (chartData.length - 1)) * plotW : plotW / 2);
+    const yAt = (v) => padT + plotH - ((v - minVal) / span) * plotH;
+    const trendPts = chartData.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.trend).toFixed(1)}`).join(' ');
+    const areaPts = `${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${trendPts} ${xAt(chartData.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+    const midVal = Math.round(((minVal + maxVal) / 2) * 10) / 10;
+    const fmtKg = v => String(v).replace('.', ',');
+    const firstDateShort = chartData[0].date.slice(8, 10) + '.' + chartData[0].date.slice(5, 7) + '.';
+    const lastDateShort = chartData[chartData.length - 1].date.slice(8, 10) + '.' + chartData[chartData.length - 1].date.slice(5, 7) + '.';
+
+    svgEl = html`
+      <div className="space-y-1.5">
+        <svg viewBox="0 0 300 120" className="w-full h-32 overflow-visible" role="img" aria-label=${`Gewichtsverlauf mit 7-Tage-Trendlinie, aktuell ${fmtKg(latest.weight)} kg, Trend ${fmtKg(latest.trend)} kg`}>
+          <defs>
+            <linearGradient id="weightTrendFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.28"/>
+              <stop offset="100%" stopColor="#a78bfa" stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          ${[maxVal, midVal, minVal].map((gv, gi) => {
+            const y = yAt(gv);
+            return html`
+              <g key=${gi}>
+                <line x1=${padL} y1=${y} x2=${W - padR} y2=${y} stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3"/>
+                <text x=${padL - 6} y=${y + 3} textAnchor="end" fill="#64748b" fontSize="9" fontWeight="600">${fmtKg(gv)}</text>
+              </g>
+            `;
+          })}
+          <polygon points=${areaPts} fill="url(#weightTrendFill)"/>
+          <polyline fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points=${trendPts}/>
+          ${chartData.map((d, i) => html`
+            <circle key=${d.date} cx=${xAt(i)} cy=${yAt(d.weight)} r=${i === chartData.length - 1 ? 3.8 : 2.6} fill=${i === chartData.length - 1 ? '#ffffff' : '#94a3b8'} stroke="#0f172a" strokeWidth="1.2"/>
+          `)}
+        </svg>
+        <div className="flex justify-between text-[10px] font-semibold text-slate-500 px-1 tabular-nums">
+          <span>${firstDateShort}</span>
+          <span className="text-brand-400">● 7-Tage-Trend</span>
+          <span>${lastDateShort}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  return html`
+    <div className="fixed inset-0 bg-slate-950/90 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${() => { triggerHaptic('light'); setShowWeightModal(false); }}/>
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[2.6rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[88dvh] overflow-y-auto">
+      <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowWeightModal(false); }}/>
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2"><span>⚖️</span> Gewicht & Trend</h3>
+          <p className="text-[11px] text-slate-400">Fließt automatisch in KI-Coach & Ziel-Rechner ein</p>
+        </div>
+        <button type="button" onClick=${() => { triggerHaptic('light'); setShowWeightModal(false); }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
+      </div>
+
+      <div className="p-4 rounded-2xl bg-slate-900/90 border border-white/10 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">${formatDate(selectedDate)}</span>
+          ${weights[selectedDate] && html`<span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/12 px-2 py-0.5 rounded-full">Eingetragen</span>`}
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick=${() => stepWeight(-0.1)} className="px-3.5 py-3 rounded-2xl bg-slate-800 border border-white/10 text-white font-bold text-xs active:scale-95 transition-all tabular-nums">-0,1</button>
+          <div className="flex-1 flex items-center justify-center gap-1 bg-slate-950/90 border border-white/12 rounded-2xl px-3 py-2.5">
+            <input
+              type="text"
+              inputMode="decimal"
+              value=${weightInput}
+              onChange=${e => setWeightInput(e.target.value.replace(/[^0-9.,]/g, ''))}
+              onKeyDown=${e => { if (e.key === 'Enter') saveWeightEntry(); }}
+              className="w-20 bg-transparent text-center text-xl font-black text-white outline-none tabular-nums"
+              placeholder="78,5"
+            />
+            <span className="text-xs font-bold text-slate-500">kg</span>
+          </div>
+          <button type="button" onClick=${() => stepWeight(0.1)} className="px-3.5 py-3 rounded-2xl bg-slate-800 border border-white/10 text-white font-bold text-xs active:scale-95 transition-all tabular-nums">+0,1</button>
+        </div>
+        <button type="button" onClick=${saveWeightEntry} className="w-full py-3.5 rounded-2xl apple-btn-primary text-slate-950 font-bold text-sm active:scale-[0.98] transition-all">
+          Gewicht speichern
+        </button>
+      </div>
+
+      <div className="p-4 rounded-2xl bg-slate-900/75 border border-white/8 space-y-3 tabular-nums">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">7-Tage-Trend</div>
+            <div className="text-lg font-black text-white">
+              ${latest ? `${String(latest.trend).replace('.', ',')} kg` : '–'}
+              ${latest && html`<span className="text-[11px] font-semibold text-slate-400 ml-2">(Aktuell ${String(latest.weight).replace('.', ',')} kg)</span>`}
+            </div>
+          </div>
+          ${trendDelta !== null && html`
+            <span className=${`text-xs font-bold px-2.5 py-1 rounded-full border ${trendDelta < 0 ? 'bg-emerald-500/12 border-emerald-500/25 text-emerald-400' : trendDelta > 0 ? 'bg-amber-500/12 border-amber-500/25 text-amber-300' : 'bg-slate-800 border-white/10 text-slate-300'}`}>
+              ${trendDelta > 0 ? '+' : ''}${String(trendDelta).replace('.', ',')} kg
+            </span>
+          `}
+        </div>
+        ${svgEl || html`
+          <p className="text-xs text-slate-400 py-4 text-center">Trage mindestens 2 Tage ein, um deine 7-Tage-Trendlinie zu sehen.</p>
+        `}
+      </div>
+
+      ${weightSeries.length > 0 && html`
+        <div className="space-y-1.5">
+          <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-1">Letzte Einträge</div>
+          <div className="space-y-1.5 tabular-nums">
+            ${[...weightSeries].reverse().slice(0, 6).map(entry => html`
+              <div key=${entry.date} className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-900/70 border border-white/6 text-xs">
+                <span className="text-slate-400 font-semibold">${formatDate(entry.date)}</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] text-brand-400 font-semibold">Ø ${String(entry.trend).replace('.', ',')} kg</span>
+                  <span className="font-bold text-white">${String(entry.weight).replace('.', ',')} kg</span>
+                  <button type="button" onClick=${() => deleteWeightEntry(entry.date)} aria-label=${`Gewicht vom ${entry.date} löschen`} className="p-1 text-slate-500 hover:text-rose-400 active:scale-90"><${TrashIcon} size=${14}/></button>
+                </div>
+              </div>
+            `)}
+          </div>
+        </div>
+      `}
+    </div>
+  `;
+})()}
 
 </div>`;
 }
@@ -5608,7 +6782,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=5.5').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6.0').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
