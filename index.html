@@ -1135,7 +1135,15 @@ const addDaysToDateStr = (dateStr, days) => {
   return formatLocalDate(d);
 };
 
-const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
+const formatDate = (dateStr) => {
+  if (!dateStr) return '';
+  const todayStr = getLocalToday();
+  if (dateStr === todayStr) return 'Heute';
+  if (dateStr === addDaysToDateStr(todayStr, -1)) return 'Gestern';
+  return parseLocalDate(dateStr).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' });
+};
+
+const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, className = "" }) => {
   const [translateX, setTranslateX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1144,12 +1152,14 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
   const isHorizontal = useRef(null);
   const currentTranslate = useRef(0);
   const hapticTriggered = useRef(false);
+  const rightHapticTriggered = useRef(false);
 
   const handleTouchStart = (e) => {
     startX.current = e.touches[0].clientX;
     startY.current = e.touches[0].clientY;
     isHorizontal.current = null;
     hapticTriggered.current = false;
+    rightHapticTriggered.current = false;
     setIsDragging(false);
   };
 
@@ -1175,6 +1185,14 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
           triggerHaptic('medium');
           hapticTriggered.current = true;
         }
+      } else if (onQuickAdd) {
+        const newX = diffX > 110 ? 110 + (diffX - 110) * 0.35 : diffX;
+        setTranslateX(newX);
+        currentTranslate.current = newX;
+        if (newX >= 76 && !rightHapticTriggered.current) {
+          triggerHaptic('light');
+          rightHapticTriggered.current = true;
+        }
       } else {
         setTranslateX(diffX * 0.15);
         currentTranslate.current = 0;
@@ -1184,6 +1202,7 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
 
   const handleTouchEnd = () => {
     hapticTriggered.current = false;
+    rightHapticTriggered.current = false;
     setIsDragging(false);
     if (currentTranslate.current < -140) {
       triggerDelete();
@@ -1191,6 +1210,10 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
       setTranslateX(-84);
       currentTranslate.current = -84;
       triggerHaptic('light');
+    } else if (onQuickAdd && currentTranslate.current >= 76) {
+      setTranslateX(0);
+      currentTranslate.current = 0;
+      onQuickAdd();
     } else {
       setTranslateX(0);
       currentTranslate.current = 0;
@@ -1207,7 +1230,7 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
   };
 
   const handleClick = (e) => {
-    if (currentTranslate.current < -10) {
+    if (Math.abs(currentTranslate.current) > 10) {
       e.stopPropagation();
       setTranslateX(0);
       currentTranslate.current = 0;
@@ -1216,10 +1239,29 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
     }
   };
 
-  const deleteOpacity = isDeleting ? 1 : Math.min(1, Math.max(0, Math.abs(translateX) / 35));
+  const deleteOpacity = isDeleting ? 1 : (translateX < 0 ? Math.min(1, Math.abs(translateX) / 35) : 0);
+  const quickAddOpacity = onQuickAdd && translateX > 0 ? Math.min(1, translateX / 35) : 0;
+  const quickAddReady = onQuickAdd && translateX >= 76;
 
   return html`
     <div data-swipe-item="true" className=${`relative mb-3 rounded-[1.8rem] overflow-hidden select-none touch-pan-y transition-all duration-300 ${isDeleting ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-40 opacity-100'} ${className}`}>
+      ${onQuickAdd && html`
+        <div
+          className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-brand-500 via-brand-500 to-brand-600/85 rounded-[1.8rem] flex items-center justify-start px-6 pointer-events-none transition-opacity duration-150"
+          style=${{ opacity: quickAddOpacity }}
+        >
+          <div
+            className="flex flex-col items-center gap-1 text-slate-950 transition-transform duration-150"
+            style=${{
+              transform: `scale(${quickAddReady ? 1.12 : Math.min(1.05, Math.max(0.8, translateX / 80))})`,
+              opacity: Math.min(1, translateX / 28)
+            }}
+          >
+            <${PlusIcon} size=${22} strokeWidth=${2.8} />
+            <span className="text-[9px] font-black uppercase tracking-wider">Tracken</span>
+          </div>
+        </div>
+      `}
       <div 
         className="absolute inset-y-0 right-0 w-full bg-gradient-to-l from-rose-600 via-rose-600 to-rose-700/80 rounded-[1.8rem] flex items-center justify-end px-6 cursor-pointer active:brightness-90 transition-opacity duration-150"
         style=${{
@@ -1232,7 +1274,7 @@ const SwipeableItem = ({ children, onDelete, onSelect, className = "" }) => {
           className="flex flex-col items-center gap-1 text-white transition-transform duration-150"
           style=${{
             transform: `scale(${Math.min(1.2, Math.max(0.8, Math.abs(translateX) / 80))})`,
-            opacity: Math.min(1, Math.abs(translateX) / 30)
+            opacity: translateX < 0 ? Math.min(1, Math.abs(translateX) / 30) : 0
           }}
         >
           <${TrashIcon} size=${22} />
@@ -1856,17 +1898,6 @@ function App() {
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [weightInput, setWeightInput] = useState('');
 
-  const [groupByMeals, setGroupByMeals] = useState(() => {
-    try {
-      return localStorage.getItem('kTrackGroupByMeals') === '1';
-    } catch (e) {
-      return false;
-    }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('kTrackGroupByMeals', groupByMeals ? '1' : '0'); } catch (e) {}
-  }, [groupByMeals]);
-
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceSeconds, setVoiceSeconds] = useState(0);
   const [voiceItemsDraft, setVoiceItemsDraft] = useState(null);
@@ -1891,7 +1922,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v6.0';
+  const CURRENT_APP_VERSION = 'v6.1';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -2378,26 +2409,6 @@ STRIKTE REGELN:
     }
   }, []);
 
-  const yesterdayDateStr = useMemo(() => addDaysToDateStr(selectedDate, -1), [selectedDate]);
-  const yesterdayFoodItems = useMemo(() => {
-    const items = allLogs[yesterdayDateStr]?.items;
-    return Array.isArray(items) ? items.filter(i => i && !i.isActivity) : [];
-  }, [allLogs, yesterdayDateStr]);
-
-  const copyYesterdayEntries = useCallback(() => {
-    if (yesterdayFoodItems.length === 0) return;
-    const clones = yesterdayFoodItems.map(i => ({
-      ...i,
-      instanceId: generateId(),
-      timestamp: Date.now()
-    }));
-    setDailyLog(prev => ({
-      ...prev,
-      items: [...(prev.items || []), ...clones]
-    }));
-    triggerHaptic('success');
-    triggerSuccessToast(`${clones.length} ${clones.length === 1 ? 'Eintrag' : 'Einträge'} übernommen`);
-  }, [yesterdayFoodItems, setDailyLog, triggerSuccessToast]);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const checkForAppUpdate = async () => {
     triggerHaptic('light');
@@ -4797,7 +4808,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
       setSelectedDate(todayStr);
     }} className="ml-0.5 text-[10px] font-bold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all">Heute</button>
   `}
-</div></div><div className="flex gap-1.5"><button onClick=${openWeightModal} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-emerald-400 flex items-center gap-1" title="Gewichts-Tracker"><${ScaleIcon} size=${19}/>${latestWeightEntry && html`<span className="text-[10px] font-bold tabular-nums text-slate-200 hidden sm:inline">${String(latestWeightEntry.weight).replace('.', ',')}</span>`}</button><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${19}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${19} className="text-brand-400"/></button></div></div>
+</div></div><div className="flex gap-1.5"><button onClick=${openWeightModal} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400 flex items-center gap-1" title="Gewichts-Tracker"><${ScaleIcon} size=${19}/>${latestWeightEntry && html`<span className="text-[10px] font-bold tabular-nums text-slate-200 hidden sm:inline">${String(latestWeightEntry.weight).replace('.', ',')}</span>`}</button><button onClick=${() => { triggerHaptic('light'); setShowAiCoach(true); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg text-brand-400" title="KI-Coach"><${SparklesIcon} size=${19}/></button><button onClick=${() => { triggerHaptic('light'); setView('profile'); }} className="p-2.5 sm:p-3 glass-card rounded-[1.15rem] border border-white/10 active:scale-90 transition-all shadow-lg" title="Profil & Ziele"><${UserIcon} size=${19} className="text-brand-400"/></button></div></div>
 <div className="relative">
   ${Math.abs(dayDragX) > 12 && !dayExitDir && (() => {
     const isPrev = dayDragX > 0;
@@ -4867,11 +4878,6 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
   const sugarExceeded = totals.s >= sugarLimit;
   const sugarRem = Math.round(sugarLimit - totals.s);
   return html`
-    <div className="flex items-center justify-end px-1 -mb-1">
-      <span className="text-[9px] font-bold text-slate-500 tracking-wide">
-        ${showRemainingMacros ? 'Ansicht: Übrig · tippen für Gegessen' : 'Tippen für Rest-Makros'}
-      </span>
-    </div>
     <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner"><${MacroBar} label="💪🏼 Protein" value=${totals.p} target=${user.targetP} color="bg-fuchsia-400" showRemaining=${showRemainingMacros}/></div>
     <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🍞 Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><div className="pt-2 border-t border-white/10"><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? '🍭 Zucker drüber' : '🍭 Zucker übrig') : `🍭 Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-500" : "text-blue-500"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div></div>
     <div className="p-3.5 rounded-[1.5rem] bg-slate-900/60 border border-white/5 shadow-inner space-y-2.5"><${MacroBar} label="🥑 Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-3"><${SubMacroRow} label="🧈 gesättigt" value=${totals.sf} color="text-amber-600"/><${SubMacroRow} label="🌱 ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div>
@@ -4879,17 +4885,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
 })()}</div></div>
 <div className="space-y-4">
   <div className="flex justify-between items-center gap-2 px-1">
-    <div className="flex items-center gap-2">
-      <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] pl-2">📅 Tagebuch</h3>
-      <button
-        type="button"
-        onClick=${() => { triggerHaptic('light'); setGroupByMeals(v => !v); }}
-        className=${`text-[10px] font-bold px-2.5 py-1 rounded-full border transition-all active:scale-95 ${groupByMeals ? 'bg-brand-500/18 border-brand-400/35 text-brand-300' : 'bg-slate-900/70 border-white/10 text-slate-400 hover:text-white'}`}
-        title="Zwischen einfacher Liste und Mahlzeiten-Blöcken wechseln"
-      >
-        ${groupByMeals ? '☀️ Mahlzeiten' : 'Liste'}
-      </button>
-    </div>
+    <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] pl-2">📅 Tagebuch</h3>
     <div className="flex items-center gap-1.5">
       <button
         type="button"
@@ -4910,15 +4906,6 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
         <div className="text-sm font-bold text-slate-200">Noch keine Einträge</div>
         <div className="text-xs text-slate-500">Füge deine erste Mahlzeit hinzu.</div>
       </div>
-      ${yesterdayFoodItems.length > 0 && html`
-        <button
-          type="button"
-          onClick=${copyYesterdayEntries}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-400/30 text-brand-300 text-xs font-bold active:scale-95 transition-all"
-        >
-          <${CopyIcon} size=${14}/> Gestern übernehmen (${yesterdayFoodItems.length})
-        </button>
-      `}
       ${frequentItems.length > 0 && html`
         <div className="pt-1 space-y-2">
           <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Schnell hinzufügen</div>
@@ -4951,10 +4938,6 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
       setActivityStep('preview');
       setShowActivityModal(true);
     }} onDelete=${deleteDiaryItem}/>`;
-
-    if (!groupByMeals) {
-      return [...dailyLog.items].reverse().map(renderLogCard);
-    }
 
     const foodItems = dailyLog.items.filter(i => !i.isActivity);
     const activityItems = dailyLog.items.filter(i => i.isActivity);
@@ -5074,6 +5057,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
             <${SwipeableItem}
               key=${rec.id}
               onSelect=${() => selectFood({ ...rec, isRecipe: true })}
+              onQuickAdd=${() => quickAddFood({ ...rec, isRecipe: true }, rWeight, 'unit')}
               onDelete=${() => setRecipes(prev => prev.filter(r => r.id !== rec.id))}
             >
               <div className="glass-card px-4 py-3.5 rounded-[1.8rem] flex justify-between items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform duration-150 bg-slate-900/90">
@@ -5098,33 +5082,22 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 flex items-center gap-2.5 pl-1">
-                  <div className="text-right flex flex-col items-end justify-center tabular-nums">
-                    <div className="text-sm font-black text-brand-400 whitespace-nowrap">${rKcal} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                    <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                      <span className="text-fuchsia-400">P ${rP}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-blue-400">K ${rC}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-amber-400">F ${rF}g</span>
-                    </div>
-                    ${totalMacroG > 0 && html`
-                      <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                        ${rP > 0 && html`<div style=${{ flex: rP }} className="bg-fuchsia-400 h-full"/>`}
-                        ${rC > 0 && html`<div style=${{ flex: rC }} className="bg-blue-400 h-full"/>`}
-                        ${rF > 0 && html`<div style=${{ flex: rF }} className="bg-amber-400 h-full"/>`}
-                      </div>
-                    `}
+                <div className="text-right shrink-0 pl-1 flex flex-col items-end justify-center tabular-nums">
+                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${rKcal} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                    <span className="text-fuchsia-400">P ${rP}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-blue-400">K ${rC}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-amber-400">F ${rF}g</span>
                   </div>
-                  <button
-                    type="button"
-                    aria-label=${`${rec.name} direkt hinzufügen`}
-                    title="Direkt hinzufügen"
-                    onClick=${e => { e.stopPropagation(); quickAddFood({ ...rec, isRecipe: true }, rWeight, 'unit'); }}
-                    className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
-                  >
-                    <${PlusIcon} size=${16} strokeWidth=${2.8}/>
-                  </button>
+                  ${totalMacroG > 0 && html`
+                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                      ${rP > 0 && html`<div style=${{ flex: rP }} className="bg-fuchsia-400 h-full"/>`}
+                      ${rC > 0 && html`<div style=${{ flex: rC }} className="bg-blue-400 h-full"/>`}
+                      ${rF > 0 && html`<div style=${{ flex: rF }} className="bg-amber-400 h-full"/>`}
+                    </div>
+                  `}
                 </div>
               </div>
             </${SwipeableItem}>
@@ -5143,6 +5116,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
           <${SwipeableItem}
             key=${item.name}
             onSelect=${() => selectFood(item)}
+            onQuickAdd=${() => quickAddFood(item, portionWeight)}
             onDelete=${() => deleteSavedFood(item.name)}
           >
             <div className="glass-card px-4 py-3.5 rounded-[1.8rem] flex justify-between items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform duration-150 bg-slate-900/90">
@@ -5160,33 +5134,22 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                   </div>
                 </div>
               </div>
-              <div className="shrink-0 flex items-center gap-2.5 pl-1">
-                <div className="text-right flex flex-col items-end justify-center tabular-nums">
-                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                    <span className="text-fuchsia-400">P ${portionP}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-blue-400">K ${portionC}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-amber-400">F ${portionF}g</span>
-                  </div>
-                  ${totalMacroG > 0 && html`
-                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                      ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
-                      ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
-                      ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
-                    </div>
-                  `}
+              <div className="text-right shrink-0 pl-1 flex flex-col items-end justify-center tabular-nums">
+                <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                  <span className="text-fuchsia-400">P ${portionP}g</span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-blue-400">K ${portionC}g</span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-amber-400">F ${portionF}g</span>
                 </div>
-                <button
-                  type="button"
-                  aria-label=${`${item.name} direkt hinzufügen`}
-                  title="Direkt hinzufügen"
-                  onClick=${e => { e.stopPropagation(); quickAddFood(item, portionWeight); }}
-                  className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
-                >
-                  <${PlusIcon} size=${16} strokeWidth=${2.8}/>
-                </button>
+                ${totalMacroG > 0 && html`
+                  <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                    ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
+                    ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
+                    ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+                  </div>
+                `}
               </div>
             </div>
           </${SwipeableItem}>
@@ -5220,6 +5183,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
             <${SwipeableItem}
               key=${f.id || f.name}
               onSelect=${() => selectFood(f, parsedSearch.qtyValue ? portionWeight : null, overrideMode)}
+              onQuickAdd=${() => quickAddFood(f, portionWeight, overrideMode)}
               onDelete=${() => {
                 if (f.isRecipe) {
                   setRecipes(prev => prev.filter(r => r.id !== f.id));
@@ -5243,33 +5207,22 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 flex items-center gap-2.5 pl-1">
-                  <div className="text-right flex flex-col items-end justify-center tabular-nums">
-                    <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
-                    <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                      <span className="text-fuchsia-400">P ${portionP}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-blue-400">K ${portionC}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-amber-400">F ${portionF}g</span>
-                    </div>
-                    ${totalMacroG > 0 && html`
-                      <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                        ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
-                        ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
-                        ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
-                      </div>
-                    `}
+                <div className="text-right shrink-0 pl-1 flex flex-col items-end justify-center tabular-nums">
+                  <div className="text-sm font-black text-brand-400 whitespace-nowrap">${portionCalories} <span className="text-[10px] font-bold text-brand-400">kcal</span></div>
+                  <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
+                    <span className="text-fuchsia-400">P ${portionP}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-blue-400">K ${portionC}g</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-amber-400">F ${portionF}g</span>
                   </div>
-                  <button
-                    type="button"
-                    aria-label=${`${f.name} direkt hinzufügen`}
-                    title="Direkt hinzufügen"
-                    onClick=${e => { e.stopPropagation(); quickAddFood(f, portionWeight, overrideMode); }}
-                    className="shrink-0 w-9 h-9 rounded-full bg-brand-500/18 hover:bg-brand-500/30 border border-brand-400/35 text-brand-300 flex items-center justify-center active:scale-90 transition-all touch-manipulation"
-                  >
-                    <${PlusIcon} size=${16} strokeWidth=${2.8}/>
-                  </button>
+                  ${totalMacroG > 0 && html`
+                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                      ${portionP > 0 && html`<div style=${{ flex: portionP }} className="bg-fuchsia-400 h-full"/>`}
+                      ${portionC > 0 && html`<div style=${{ flex: portionC }} className="bg-blue-400 h-full"/>`}
+                      ${portionF > 0 && html`<div style=${{ flex: portionF }} className="bg-amber-400 h-full"/>`}
+                    </div>
+                  `}
                 </div>
               </div>
             </${SwipeableItem}>
@@ -5924,7 +5877,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <div className="glass-card p-5 sm:p-6 rounded-[2.2rem] space-y-4 border border-white/10">
     <div className="flex items-center justify-between">
       <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💾</span> Backup & App</h4>
-      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v6.0 Live</span>
+      <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">v6.1 Live</span>
     </div>
     <div className="flex gap-3">
       <button onClick=${() => {
@@ -6782,7 +6735,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=6.0').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6.1').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
