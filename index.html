@@ -2070,7 +2070,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.7';
+  const CURRENT_APP_VERSION = 'v8.8';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5973,7 +5973,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
       <${GoalInput} label="Protein" unit="g" value=${user.targetP} color="text-fuchsia-400" onChange=${v => setUser({ ...user, targetP: v })}/>
       <${GoalInput} label="Kohlenhydrate" unit="g" value=${user.targetC} color="text-blue-400" onChange=${v => setUser({ ...user, targetC: v })}/>
       <${GoalInput} label="Fett" unit="g" value=${user.targetF} color="text-amber-400" onChange=${v => setUser({ ...user, targetF: v })}/>
-      <${GoalInput} label="Max. Zucker" unit="g" value=${user.targetS ?? 50} color="text-sky-400" onChange=${v => setUser({ ...user, targetS: v })}/>
+      <${GoalInput} label="Max. Zucker" unit="g" value=${user.targetS ?? 50} color="text-blue-500" onChange=${v => setUser({ ...user, targetS: v })}/>
     </div>
   </section>
 
@@ -6166,7 +6166,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.7</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.8</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -7025,7 +7025,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.7').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.8').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
