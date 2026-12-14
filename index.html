@@ -1724,7 +1724,7 @@ const SubMacroRow = ({
   valuePrefix,
   valueSuffix,
   animate
-}) => html`<div className=${`flex justify-between items-center tabular-nums ${animate ? 'animate-[pulse_1s_ease-in-out_3]' : ''}`}><span className="text-[11px] font-medium text-slate-400">${label}</span><span className=${`text-[11px] font-semibold flex items-center ${color}`}>${valuePrefix && html`<span className="mr-1">${valuePrefix}</span>`}${Math.round(value)}g${valueSuffix && html`<span className="ml-1">${valueSuffix}</span>`}</span></div>`;
+}) => html`<div className=${`flex justify-between items-center tabular-nums ${animate ? 'animate-[pulse_1s_ease-in-out_3]' : ''}`}><span className=${`text-[11px] font-medium ${color}`}>${label}</span><span className=${`text-[11px] font-semibold flex items-center ${color}`}>${valuePrefix && html`<span className="mr-1">${valuePrefix}</span>`}${Math.round(value)}g${valueSuffix && html`<span className="ml-1">${valueSuffix}</span>`}</span></div>`;
 const GoalInput = ({
   label,
   unit = 'g',
@@ -2068,7 +2068,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v7.3';
+  const CURRENT_APP_VERSION = 'v7.4';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5000,7 +5000,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
   const sugarRem = Math.round(sugarLimit - totals.s);
   return html`
     <div className="py-3"><${MacroBar} label="Protein" value=${totals.p} target=${user.targetP} color="bg-fuchsia-400" showRemaining=${showRemainingMacros}/></div>
-    <div className="py-3 space-y-2"><${MacroBar} label="Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? 'Zucker drüber' : 'Zucker übrig') : `Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-400" : "text-blue-400"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div>
+    <div className="py-3 space-y-2"><${MacroBar} label="Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? 'Zucker drüber' : 'Zucker übrig') : `Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-400" : "text-blue-500"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div>
     <div className="pt-3 pb-1 space-y-2"><${MacroBar} label="Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="grid grid-cols-2 gap-4"><${SubMacroRow} label="gesättigt" value=${totals.sf} color="text-amber-500"/><${SubMacroRow} label="ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div>
   `;
 })()}</div></div>
@@ -6116,7 +6116,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.3</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.4</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6961,7 +6961,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=7.3').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=7.4').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
