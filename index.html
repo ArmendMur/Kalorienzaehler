@@ -178,12 +178,9 @@
 <body class="bg-slate-950">
     <div id="root">
         <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background-color:#070b14;">
-            <div style="width:42px;height:42px;border-radius:50%;border:3.5px solid rgba(139,92,246,0.2);border-top-color:#a78bfa;animation:spin 0.85s linear infinite;margin-bottom:18px;box-shadow:0 0 20px rgba(139,92,246,0.25);"></div>
-            <div style="font-size:18px;font-weight:900;letter-spacing:-0.03em;color:#ffffff;font-style:italic;margin-bottom:14px;">Kalorien-Zähler</div>
-            <div style="width:180px;height:5px;background:rgba(30,41,59,0.9);border-radius:999px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,0.05);">
-                <div style="height:100%;width:45%;background:linear-gradient(90deg,#7c3aed,#e879f9,#a78bfa);border-radius:999px;animation:initProgress 1.15s ease-in-out infinite;box-shadow:0 0 10px rgba(168,85,247,0.8);"></div>
-            </div>
-            <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.18em;color:#64748b;margin-top:12px;">Lade App...</div>
+            <div style="width:36px;height:36px;border-radius:50%;border:2.5px solid rgba(148,163,184,0.16);border-top-color:#a78bfa;animation:spin 0.85s linear infinite;margin-bottom:14px;"></div>
+            <div style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:#f8fafc;">Kalorien-Zähler</div>
+            <div style="font-size:12px;font-weight:500;color:#64748b;margin-top:4px;">Wird geladen…</div>
         </div>
     </div>
 
@@ -1268,7 +1265,7 @@ const formatDate = (dateStr) => {
   return parseLocalDate(dateStr).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' });
 };
 
-const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, className = "" }) => {
+const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, grouped = false, className = "" }) => {
   const [translateX, setTranslateX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1369,10 +1366,10 @@ const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, className = "
   const quickAddReady = onQuickAdd && translateX >= 76;
 
   return html`
-    <div data-swipe-item="true" className=${`relative mb-2.5 rounded-[1.25rem] overflow-hidden select-none touch-pan-y transition-all duration-300 ${isDeleting ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-40 opacity-100'} ${className}`}>
+    <div data-swipe-item="true" className=${`relative ${grouped ? '' : 'mb-2.5 rounded-[1.25rem]'} overflow-hidden select-none touch-pan-y transition-all duration-300 ${isDeleting ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-40 opacity-100'} ${className}`}>
       ${onQuickAdd && html`
         <div
-          className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-brand-500 via-brand-500 to-brand-600/85 rounded-[1.25rem] flex items-center justify-start px-6 pointer-events-none transition-opacity duration-150"
+          className=${`absolute inset-y-0 left-0 w-full bg-gradient-to-r from-brand-500 via-brand-500 to-brand-600/85 ${grouped ? '' : 'rounded-[1.25rem]'} flex items-center justify-start px-6 pointer-events-none transition-opacity duration-150`}
           style=${{ opacity: quickAddOpacity }}
         >
           <div
@@ -1388,7 +1385,7 @@ const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, className = "
         </div>
       `}
       <div 
-        className="absolute inset-y-0 right-0 w-full bg-gradient-to-l from-rose-600 via-rose-600 to-rose-700/80 rounded-[1.25rem] flex items-center justify-end px-6 cursor-pointer active:brightness-90 transition-opacity duration-150"
+        className=${`absolute inset-y-0 right-0 w-full bg-gradient-to-l from-rose-600 via-rose-600 to-rose-700/80 ${grouped ? '' : 'rounded-[1.25rem]'} flex items-center justify-end px-6 cursor-pointer active:brightness-90 transition-opacity duration-150`}
         style=${{
           opacity: deleteOpacity,
           pointerEvents: translateX < -20 ? 'auto' : 'none'
@@ -1424,7 +1421,7 @@ const SwipeableItem = ({ children, onDelete, onQuickAdd, onSelect, className = "
   `;
 };
 
-const SwipeableLogItem = ({ item, onSelect, onSelectActivity, onDelete }) => {
+const SwipeableLogItem = ({ item, onSelect, onSelectActivity, onDelete, grouped = false }) => {
   const amountStr = formatFoodAmountDisplay(item);
   const pG = Math.max(0, Number(item.protein) || 0);
   const cG = Math.max(0, Number(item.carbs) || 0);
@@ -1432,10 +1429,10 @@ const SwipeableLogItem = ({ item, onSelect, onSelectActivity, onDelete }) => {
   const totalMacroG = pG + cG + fG;
 
   return html`
-  <${SwipeableItem} onSelect=${() => item.isActivity ? (onSelectActivity && onSelectActivity(item)) : (onSelect && onSelect(item))} onDelete=${() => onDelete(item.instanceId)}>
-    <div className=${`glass-card px-3.5 py-3 rounded-[1.25rem] flex justify-between items-center gap-3 relative z-10 cursor-pointer active:scale-[0.99] transition-transform duration-150 ${item.isActivity ? 'bg-slate-900/95 border border-amber-500/35' : 'bg-slate-900/90'}`}>
+  <${SwipeableItem} grouped=${grouped} onSelect=${() => item.isActivity ? (onSelectActivity && onSelectActivity(item)) : (onSelect && onSelect(item))} onDelete=${() => onDelete(item.instanceId)}>
+    <div className=${`${grouped ? 'bg-[#111827] active:bg-slate-800/80' : `glass-card rounded-[1.25rem] ${item.isActivity ? 'bg-slate-900/95 border border-amber-500/35' : 'bg-slate-900/90'}`} px-3.5 py-3 flex justify-between items-center gap-3 relative z-10 cursor-pointer transition-colors duration-150`}>
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className=${`shrink-0 w-10 h-10 min-w-[2.5rem] min-h-[2.5rem] aspect-square rounded-[0.875rem] flex items-center justify-center text-xl border ${item.isActivity ? 'bg-amber-500/15 border-amber-500/35 text-amber-400' : 'bg-slate-800/60 border-white/[0.06]'}`}>
+        <div className=${`shrink-0 w-10 h-10 min-w-[2.5rem] min-h-[2.5rem] aspect-square rounded-[0.875rem] flex items-center justify-center text-xl border ${item.isActivity ? 'bg-amber-500/15 border-amber-500/30 text-amber-400' : 'bg-slate-800/60 border-white/[0.06]'}`}>
           ${getItemDisplay(item)}
         </div>
         <div className="flex-1 min-w-0 py-0.5">
@@ -2068,7 +2065,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v7.4';
+  const CURRENT_APP_VERSION = 'v8.0';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -4133,11 +4130,11 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
           <div className="h-full bg-gradient-to-r from-brand-600 via-fuchsia-400 to-brand-400 transition-all duration-300 shadow-[0_0_12px_rgba(168,85,247,0.9)]" style=${{ width: `${updateBanner.progress}%` }}/>
         </div>
         <div className="flex justify-center px-4 animate-in fade-in duration-200" style=${{ marginTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.35rem)' }}>
-          <div className="bg-slate-900/95 px-4 py-1.5 rounded-full border border-brand-500/30 shadow-[0_8px_25px_rgba(15,23,42,0.9)] flex items-center gap-2.5">
+          <div className="bg-slate-900/95 px-4 py-1.5 rounded-full border border-white/12 shadow-lg flex items-center gap-2.5">
             ${updateBanner.progress < 100
               ? html`<${LoaderIcon} size=${13} className="text-brand-400"/>`
-              : html`<span className="text-emerald-400 text-xs font-black">✓</span>`}
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-200">${updateBanner.text}</span>
+              : html`<span className="text-emerald-400 text-xs font-semibold">✓</span>`}
+            <span className="text-xs font-medium text-slate-200">${updateBanner.text}</span>
             <div className="w-12 h-1 bg-slate-800 rounded-full overflow-hidden">
               <div className="h-full bg-brand-400 rounded-full transition-all duration-300" style=${{ width: `${updateBanner.progress}%` }}/>
             </div>
@@ -4146,18 +4143,18 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
       </div>
     `}
     ${isThinking && !showAiModal && !selectedFood && html`
-      <div className="fixed inset-0 bg-slate-950/80 z-[540] backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
-        <div className="glass-card rounded-[2.2rem] px-8 py-6 border border-brand-500/30 shadow-2xl flex flex-col items-center gap-3 text-center">
-          <${LoaderIcon} size=${34} className="text-brand-400"/>
-          <div className="text-xs font-black uppercase tracking-widest text-white">Analysiere & lade Nährwerte...</div>
+      <div className="fixed inset-0 bg-slate-950/75 z-[540] backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
+        <div className="apple-sheet !pb-4 rounded-[1.25rem] px-6 py-4 flex items-center gap-3.5">
+          <${LoaderIcon} size=${20} className="text-brand-400 shrink-0"/>
+          <div className="text-sm font-medium text-slate-100">Analysiere Nährwerte…</div>
         </div>
       </div>
     `}
     ${emojiPickerConfig && html`
       <div className="fixed inset-0 bg-slate-950/90 z-[550] backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200" onClick=${() => setEmojiPickerConfig(null)}>
-        <div className="w-full max-w-xs glass-card rounded-[2.2rem] p-5 space-y-4 border border-white/10 shadow-2xl animate-in zoom-in duration-200" onClick=${e => e.stopPropagation()}>
+        <div className="w-full max-w-xs glass-card rounded-[1.75rem] p-5 space-y-4 border border-white/10 animate-in zoom-in duration-200" onClick=${e => e.stopPropagation()}>
           <div className="flex justify-between items-center">
-            <h4 className="text-sm font-black uppercase tracking-wider text-white">Emoji wählen</h4>
+            <h4 className="text-base font-semibold text-white">Emoji wählen</h4>
             <button onClick=${() => setEmojiPickerConfig(null)} className="p-1.5 bg-slate-800 rounded-full text-slate-300"><${XIcon} size=${16}/></button>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
@@ -4170,7 +4167,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                   emojiPickerConfig.onSelect(em);
                   setEmojiPickerConfig(null);
                 }}
-                className=${`aspect-square rounded-xl flex items-center justify-center text-xl active:scale-90 transition-all border ${emojiPickerConfig.current === em ? 'bg-brand-500/30 border-brand-400' : 'bg-slate-900/70 border-white/5 hover:bg-slate-800'}`}
+                className=${`aspect-square rounded-xl flex items-center justify-center text-xl active:scale-90 transition-all border ${emojiPickerConfig.current === em ? 'bg-brand-500/25 border-brand-400' : 'bg-slate-900/70 border-white/5 hover:bg-slate-800'}`}
               >${em}</button>
             `)}
           </div>
@@ -4191,7 +4188,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                 }
                 setEmojiPickerConfig(null);
               }}
-              className="px-4 py-2 bg-brand-500 text-slate-950 font-black text-xs uppercase rounded-xl active:scale-95"
+              className="px-4 py-2 apple-btn-primary text-slate-950 font-semibold text-xs rounded-xl active:scale-95"
             >OK</button>
           </div>
         </div>
@@ -4439,83 +4436,40 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
             <button onClick=${() => { triggerHaptic('light'); setShowDetails(null); }} className="shrink-0 p-2 bg-slate-800/90 rounded-full text-white active:opacity-80"><${XIcon} size=${20}/></button>
           </div>
         </div>
-        <div className="w-full max-w-[310px] mx-auto bg-slate-900/60 rounded-2xl border border-white/5 overflow-hidden grid grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)_minmax(0,0.86fr)] tabular-nums">
-          <div className="border-r border-b border-white/10 bg-slate-800/50 px-2.5 py-1.5 text-xs font-bold text-slate-400 whitespace-nowrap flex items-center">Nährstoff</div>
-          <div className="border-r border-b border-white/10 bg-slate-800/50 px-2 py-1.5 text-xs font-bold text-slate-400 text-center whitespace-nowrap flex items-center justify-center">pro 100g</div>
-          <div className="border-b border-white/10 bg-slate-800/50 px-2 py-1 text-center leading-tight flex flex-col justify-center items-center">
-            <div className="text-[10px] font-bold text-slate-400 whitespace-nowrap">Portion</div>
-            <div className="text-slate-400 font-bold text-xs whitespace-nowrap">${portionGrams}g</div>
+        <div className="w-full apple-settings-group divide-y divide-white/[0.06] tabular-nums">
+          <div className="grid grid-cols-[1.35fr_0.85fr_0.9fr] items-center px-3.5 py-2 bg-slate-900/60 text-[11px] font-medium text-slate-400">
+            <span>Nährstoff</span>
+            <span className="text-center">pro 100g</span>
+            <span className="text-right">Portion (${portionGrams}g)</span>
           </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-brand-400">🔥 Energie</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-brand-400">
-            ${Math.round(showDetails?.baseCalories ?? 0)}<span className="text-[10px] pointer-events-none">kcal</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-brand-400 bg-slate-900/30">
-            ${Math.round(showDetails?.calories ?? 0)}<span className="text-[10px] pointer-events-none">kcal</span>
-          </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-fuchsia-400">💪🏼 Protein</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-fuchsia-400">
-            ${Number(showDetails?.baseProtein ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-fuchsia-400 bg-slate-900/30">
-            ${Number(showDetails?.protein ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-blue-400">🍞 Kohlenhydrate</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-400">
-            ${Number(showDetails?.baseCarbs ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-400 bg-slate-900/30">
-            ${Number(showDetails?.carbs ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-blue-500"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🍭 Zucker</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-500">
-            ${Number(showDetails?.baseSugar ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-500 bg-slate-900/30">
-            ${Number(showDetails?.sugar ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-400">🥑 Fett</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-400">
-            ${Number(showDetails?.baseFat ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-400 bg-slate-900/30">
-            ${Number(showDetails?.fat ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-
-          <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-600"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🧈 gesättigt</div>
-          <div className="border-r border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-600">
-            ${Number(showDetails?.baseSaturatedFat ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-600 bg-slate-900/30">
-            ${Number(showDetails?.saturatedFat ?? 0).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-
-          <div className="border-r border-white/10 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-200"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🌱 ungesättigt</div>
-          <div className="border-r border-white/10 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-200">
-            ${Number(showDetails?.baseUnsaturatedFat !== undefined ? showDetails.baseUnsaturatedFat : Math.max(0, (Number(showDetails?.baseFat) || 0) - (Number(showDetails?.baseSaturatedFat) || 0))).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
-          <div className="px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-200 bg-slate-900/30">
-            ${Number(showDetails?.unsaturatedFat !== undefined ? showDetails.unsaturatedFat : Math.max(0, (Number(showDetails?.fat) || 0) - (Number(showDetails?.saturatedFat) || 0))).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-          </div>
+          ${[
+            { label: 'Energie', unit: 'kcal', color: 'text-brand-400', base: Math.round(showDetails?.baseCalories ?? 0), cur: Math.round(showDetails?.calories ?? 0) },
+            { label: 'Protein', unit: 'g', color: 'text-fuchsia-400', base: Number(showDetails?.baseProtein ?? 0).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.protein ?? 0).toFixed(1).replace(/\.0$/, '') },
+            { label: 'Kohlenhydrate', unit: 'g', color: 'text-blue-400', base: Number(showDetails?.baseCarbs ?? 0).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.carbs ?? 0).toFixed(1).replace(/\.0$/, '') },
+            { label: 'Zucker', unit: 'g', color: 'text-blue-500', sub: true, base: Number(showDetails?.baseSugar ?? 0).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.sugar ?? 0).toFixed(1).replace(/\.0$/, '') },
+            { label: 'Fett', unit: 'g', color: 'text-amber-400', base: Number(showDetails?.baseFat ?? 0).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.fat ?? 0).toFixed(1).replace(/\.0$/, '') },
+            { label: 'gesättigt', unit: 'g', color: 'text-amber-500', sub: true, base: Number(showDetails?.baseSaturatedFat ?? 0).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.saturatedFat ?? 0).toFixed(1).replace(/\.0$/, '') },
+            { label: 'ungesättigt', unit: 'g', color: 'text-amber-200', sub: true, base: Number(showDetails?.baseUnsaturatedFat !== undefined ? showDetails.baseUnsaturatedFat : Math.max(0, (Number(showDetails?.baseFat) || 0) - (Number(showDetails?.baseSaturatedFat) || 0))).toFixed(1).replace(/\.0$/, ''), cur: Number(showDetails?.unsaturatedFat !== undefined ? showDetails.unsaturatedFat : Math.max(0, (Number(showDetails?.fat) || 0) - (Number(showDetails?.saturatedFat) || 0))).toFixed(1).replace(/\.0$/, '') }
+          ].map(row => html`
+            <div key=${row.label} className=${`grid grid-cols-[1.35fr_0.85fr_0.9fr] items-center px-3.5 py-2 text-xs ${row.color}`}>
+              <span className=${`${row.sub ? 'pl-3 text-[11px] font-medium' : 'font-semibold'} truncate`}>${row.label}</span>
+              <span className="text-center font-medium opacity-75 whitespace-nowrap">${row.base}<span className="text-[10px] ml-0.5">${row.unit}</span></span>
+              <span className="text-right font-semibold whitespace-nowrap">${row.cur}<span className="text-[10px] ml-0.5 opacity-80">${row.unit}</span></span>
+            </div>
+          `)}
         </div>
         ${(() => {
           const curMeal = normalizeMealType(showDetails?.mealType, showDetails?.timestamp);
           return html`
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 apple-segmented">
               ${MEAL_GROUPS.map(m => html`
                 <button
                   key=${m.id}
                   type="button"
                   onClick=${() => updateEntryMealType(showDetails?.instanceId, m.id)}
-                  className=${`py-2 px-1 rounded-xl text-[11px] font-bold border transition-all active:scale-95 flex flex-col items-center gap-0.5 ${curMeal === m.id ? 'bg-brand-500/18 border-brand-400/50 text-brand-300' : 'bg-slate-900/70 border-white/8 text-slate-400 hover:text-white'}`}
+                  className=${`py-2 px-1 rounded-[0.65rem] text-xs font-semibold transition-all active:scale-95 ${curMeal === m.id ? 'apple-segmented-active' : 'text-slate-400 hover:text-slate-200'}`}
                 >
-                  <span className="text-xs leading-none">${m.emoji}</span>
-                  <span className="truncate max-w-full">${m.label}</span>
+                  ${m.label}
                 </button>
               `)}
             </div>
@@ -4534,21 +4488,21 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
             }}
             aria-label="Eintrag löschen"
             title="Löschen"
-            className="shrink-0 p-3.5 bg-rose-500/12 border border-rose-500/25 text-rose-400 rounded-2xl active:scale-95 transition-all"
+            className="shrink-0 p-3.5 bg-rose-500/12 border border-rose-500/25 text-rose-400 rounded-[0.875rem] active:scale-95 transition-all"
           >
             <${TrashIcon} size=${18}/>
           </button>
           <button
             type="button"
             onClick=${() => duplicateDiaryItem(showDetails)}
-            className="flex-1 py-3.5 px-3 bg-slate-800/90 border border-white/10 text-slate-100 rounded-2xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap"
+            className="flex-1 py-3.5 px-3 bg-slate-800/90 border border-white/10 text-slate-100 rounded-[0.875rem] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap"
           >
             <${CopyIcon} size=${15} className="text-brand-400"/> ${selectedDate !== getLocalToday() ? 'Nach heute' : 'Nochmal'}
           </button>
           <button
             type="button"
             onClick=${() => openEdit(showDetails)}
-            className="flex-[1.35] py-3.5 px-4 apple-btn-primary text-slate-950 rounded-2xl font-bold text-xs sm:text-sm active:scale-95 transition-all"
+            className="flex-[1.35] py-3.5 px-4 apple-btn-primary text-slate-950 rounded-[0.875rem] font-semibold text-xs sm:text-sm active:scale-95 transition-all"
           >
             Bearbeiten
           </button>
@@ -4572,40 +4526,38 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
       <div className="fixed bottom-2.5 left-2.5 right-2.5 max-w-md mx-auto z-[460] apple-sheet rounded-[1.75rem] px-4 pt-3 sm:px-5 sm:pt-3.5 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto overflow-x-clip">
         <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setSelectedFood(null); setEditingInstanceId(null); }}/>
         <div className="flex items-center gap-3 mb-3">
-          <button onClick=${() => openEmojiPicker(selectedFood?.emoji || "🍽️", newEmoji => setSelectedFood(prev => ({ ...prev, emoji: newEmoji })))} className="w-11 h-11 shrink-0 bg-slate-800/80 rounded-[1.1rem] flex items-center justify-center text-2xl border border-white/10 shadow-inner hover:bg-slate-700 transition-colors">${selectedFood?.emoji || "🍽️"}</button>
-          <input type="text" value=${selectedFood?.name || ""} placeholder="Name des Essens" onChange=${e => setSelectedFood({ ...selectedFood, name: e.target.value })} className="bg-transparent flex-1 min-w-0 text-xl sm:text-2xl font-black text-white outline-none border-b border-white/10 focus:border-brand-500"/>
+          <button onClick=${() => openEmojiPicker(selectedFood?.emoji || "🍽️", newEmoji => setSelectedFood(prev => ({ ...prev, emoji: newEmoji })))} className="w-11 h-11 shrink-0 bg-slate-800/75 rounded-[0.875rem] flex items-center justify-center text-2xl border border-white/10 hover:bg-slate-700 transition-colors">${selectedFood?.emoji || "🍽️"}</button>
+          <input type="text" value=${selectedFood?.name || ""} placeholder="Name des Essens" onChange=${e => setSelectedFood({ ...selectedFood, name: e.target.value })} className="bg-transparent flex-1 min-w-0 text-xl font-bold tracking-tight text-white outline-none border-b border-white/10 focus:border-brand-500 pb-0.5"/>
           <button type="button" onClick=${() => {
             triggerHaptic('light');
             setSelectedFood(null);
             setEditingInstanceId(null);
-          }} className="shrink-0 p-2 bg-slate-800 rounded-full active:opacity-80"><${XIcon} size=${20}/></button>
+          }} className="shrink-0 p-2 bg-slate-800/90 rounded-full active:opacity-80"><${XIcon} size=${18}/></button>
         </div>
         <div className="space-y-2.5 mb-3">
           ${unitInfo ? html`
             <div className="flex items-center justify-center">
-              <div className="bg-slate-900/90 p-1 rounded-2xl border border-white/10 flex items-center gap-1 w-full max-w-[280px]">
+              <div className="grid grid-cols-2 gap-1 apple-segmented w-full max-w-[260px]">
                 <button
                   type="button"
                   onClick=${() => { triggerHaptic('light'); setUnitInputRaw(null); setEntryUnitMode('unit'); }}
-                  className=${`flex-1 py-1.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${isUnitMode ? 'bg-brand-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}
+                  className=${`py-1.5 px-3 rounded-[0.65rem] text-xs font-semibold transition-all ${isUnitMode ? 'apple-segmented-active' : 'text-slate-400 hover:text-slate-200'}`}
                 >
-                  <span>${selectedFood.emoji || '📦'}</span>
-                  <span>${unitInfo.unitName}</span>
+                  ${unitInfo.unitName}
                 </button>
                 <button
                   type="button"
                   onClick=${() => { triggerHaptic('light'); setUnitInputRaw(null); setEntryUnitMode('gram'); }}
-                  className=${`flex-1 py-1.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${!isUnitMode ? 'bg-brand-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}
+                  className=${`py-1.5 px-3 rounded-[0.65rem] text-xs font-semibold transition-all ${!isUnitMode ? 'apple-segmented-active' : 'text-slate-400 hover:text-slate-200'}`}
                 >
-                  <span>⚖️</span>
-                  <span>Gramm</span>
+                  Gramm
                 </button>
               </div>
             </div>
           ` : ''}
 
           ${isUnitMode ? html`
-            <div className="flex items-stretch gap-2 sm:gap-3 w-full">
+            <div className="flex items-stretch gap-2 w-full">
               <button
                 type="button"
                 onClick=${() => {
@@ -4621,12 +4573,12 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                       : Math.max(0, Math.ceil(cur - 0.06) - 1);
                   setAmount(Math.round(prevCount * unitInfo.pieceWeight * 10) / 10);
                 }}
-                className="shrink-0 w-[4.25rem] sm:w-[4.75rem] py-2.5 px-1 bg-slate-800 rounded-2xl active:scale-90 active:brightness-125 transition-all duration-150 text-white touch-manipulation flex flex-col items-center justify-center gap-1"
+                className="shrink-0 w-[4.25rem] sm:w-[4.5rem] py-2.5 px-1 bg-slate-800/90 border border-white/[0.07] rounded-[0.875rem] active:scale-95 transition-all text-white touch-manipulation flex flex-col items-center justify-center gap-1"
               >
-                <${MinusIcon} size=${19}/>
-                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight leading-none text-slate-400 whitespace-nowrap truncate max-w-full">-1 ${unitInfo.unitName}</span>
+                <${MinusIcon} size=${18}/>
+                <span className="text-[10px] font-medium leading-none text-slate-400 whitespace-nowrap truncate max-w-full">-1 ${unitInfo.unitName}</span>
               </button>
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/70 focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
+              <div className="bg-slate-900/90 border border-white/10 rounded-[0.875rem] py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/60 focus-within:border-brand-400/70 transition-all flex-1 min-w-0 min-h-[4.25rem] tabular-nums">
                 <div className="flex items-baseline justify-center gap-1.5 w-full min-w-0">
                   <input
                     type="text"
@@ -4647,11 +4599,11 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                       }
                     }}
                     style=${{ width: `${Math.min(5.5, Math.max(1.6, String(shownUnitInput || '0').length + 0.45))}ch` }}
-                    className="bg-transparent text-center text-2xl sm:text-3xl font-black text-white outline-none min-w-0 shrink-0"
+                    className="bg-transparent text-center text-2xl sm:text-3xl font-bold text-white outline-none min-w-0 shrink-0"
                   />
-                  <span className="text-base sm:text-lg font-black text-white pointer-events-none truncate">${pluralizeUnit(unitInfo.unitName, roundedCount)}</span>
+                  <span className="text-base font-semibold text-slate-200 pointer-events-none truncate">${pluralizeUnit(unitInfo.unitName, roundedCount)}</span>
                 </div>
-                <div className="text-xs font-bold text-brand-400 mt-0.5">
+                <div className="text-xs font-medium text-brand-400 mt-0.5">
                   ≈ ${formattedGrams} g
                 </div>
               </div>
@@ -4670,23 +4622,23 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                       : Math.floor(cur + 0.06) + 1;
                   setAmount(Math.round(nextCount * unitInfo.pieceWeight * 10) / 10);
                 }}
-                className="shrink-0 w-[4.25rem] sm:w-[4.75rem] py-2.5 px-1 bg-brand-500 text-slate-950 rounded-2xl active:scale-90 active:brightness-125 transition-all duration-150 touch-manipulation flex flex-col items-center justify-center gap-1"
+                className="shrink-0 w-[4.25rem] sm:w-[4.5rem] py-2.5 px-1 apple-btn-primary text-slate-950 rounded-[0.875rem] active:scale-95 transition-all touch-manipulation flex flex-col items-center justify-center gap-1"
               >
-                <${PlusIcon} size=${19}/>
-                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight leading-none text-slate-950 whitespace-nowrap truncate max-w-full">+1 ${unitInfo.unitName}</span>
+                <${PlusIcon} size=${18}/>
+                <span className="text-[10px] font-semibold leading-none text-slate-950 whitespace-nowrap truncate max-w-full">+1 ${unitInfo.unitName}</span>
               </button>
             </div>
           ` : html`
-            <div className="flex items-stretch gap-2 sm:gap-3 w-full">
+            <div className="flex items-stretch gap-2 w-full">
               <button
                 type="button"
                 onClick=${() => { triggerHaptic('light'); setAmount(Math.max(0, Math.round(((Number(amount) || 0) - 50) * 10) / 10)); }}
-                className="shrink-0 w-[4.25rem] sm:w-[4.75rem] py-2.5 px-1 bg-slate-800 rounded-2xl active:scale-90 active:brightness-125 transition-all duration-150 text-white touch-manipulation flex flex-col items-center justify-center gap-1"
+                className="shrink-0 w-[4.25rem] sm:w-[4.5rem] py-2.5 px-1 bg-slate-800/90 border border-white/[0.07] rounded-[0.875rem] active:scale-95 transition-all text-white touch-manipulation flex flex-col items-center justify-center gap-1"
               >
-                <${MinusIcon} size=${19}/>
-                <span className="text-[8.5px] sm:text-[9px] font-black uppercase leading-none text-slate-400">-50g</span>
+                <${MinusIcon} size=${18}/>
+                <span className="text-[10px] font-medium leading-none text-slate-400">-50g</span>
               </button>
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/15 rounded-2xl py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/70 focus-within:border-brand-400/80 transition-all duration-300 flex-1 min-w-0 min-h-[4.5rem]">
+              <div className="bg-slate-900/90 border border-white/10 rounded-[0.875rem] py-2 px-2.5 flex flex-col items-center justify-center focus-within:ring-2 focus-within:ring-brand-400/60 focus-within:border-brand-400/70 transition-all flex-1 min-w-0 min-h-[4.25rem] tabular-nums">
                 <div className="flex items-baseline justify-center gap-1.5 w-full min-w-0">
                   <input
                     type="number"
@@ -4696,12 +4648,12 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     onFocus=${e => setTimeout(() => e.target.select(), 50)}
                     onChange=${e => setAmount(e.target.value === '' ? 0 : Number(e.target.value))}
                     style=${{ width: `${Math.min(6, Math.max(2, String(amount || '0').length + 0.5))}ch` }}
-                    className="bg-transparent text-center text-2xl sm:text-3xl font-black text-white outline-none min-w-0 shrink-0"
+                    className="bg-transparent text-center text-2xl sm:text-3xl font-bold text-white outline-none min-w-0 shrink-0"
                   />
-                  <span className="text-base sm:text-lg font-black text-white pointer-events-none">g</span>
+                  <span className="text-base font-semibold text-slate-200 pointer-events-none">g</span>
                 </div>
                 ${unitInfo ? html`
-                  <div className="text-xs font-bold text-brand-400 mt-0.5 truncate max-w-full">
+                  <div className="text-xs font-medium text-brand-400 mt-0.5 truncate max-w-full">
                     ≈ ${displayCount} ${pluralizeUnit(unitInfo.unitName, roundedCount)}
                   </div>
                 ` : ''}
@@ -4709,10 +4661,10 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
               <button
                 type="button"
                 onClick=${() => { triggerHaptic('light'); setAmount(Math.round(((Number(amount) || 0) + 50) * 10) / 10); }}
-                className="shrink-0 w-[4.25rem] sm:w-[4.75rem] py-2.5 px-1 bg-brand-500 text-slate-950 rounded-2xl active:scale-90 active:brightness-125 transition-all duration-150 touch-manipulation flex flex-col items-center justify-center gap-1"
+                className="shrink-0 w-[4.25rem] sm:w-[4.5rem] py-2.5 px-1 apple-btn-primary text-slate-950 rounded-[0.875rem] active:scale-95 transition-all touch-manipulation flex flex-col items-center justify-center gap-1"
               >
-                <${PlusIcon} size=${19}/>
-                <span className="text-[8.5px] sm:text-[9px] font-black uppercase leading-none text-slate-950">+50g</span>
+                <${PlusIcon} size=${18}/>
+                <span className="text-[10px] font-semibold leading-none text-slate-950">+50g</span>
               </button>
             </div>
           `}
@@ -4730,7 +4682,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                   key=${p.label}
                   type="button"
                   onClick=${() => { triggerHaptic('light'); setUnitInputRaw(null); setAmount(targetG); }}
-                  className=${`py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/20 border-brand-400/50 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
+                  className=${`py-1.5 rounded-xl text-xs font-semibold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/18 border-brand-400/45 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
                 >${p.label}</button>
               `;
             }) : [50, 100, 150, 250].map(g => {
@@ -4740,68 +4692,68 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                   key=${g}
                   type="button"
                   onClick=${() => { triggerHaptic('light'); setAmount(g); }}
-                  className=${`py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/20 border-brand-400/50 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
+                  className=${`py-1.5 rounded-xl text-xs font-semibold border transition-all active:scale-95 touch-manipulation ${isAct ? 'bg-brand-500/18 border-brand-400/45 text-brand-300' : 'bg-slate-900/75 border-white/8 text-slate-300 hover:text-white'}`}
                 >${g}g</button>
               `;
             })}
           </div>
         </div>
 
-          <div className="w-full max-w-[310px] mx-auto bg-slate-900/60 rounded-2xl border border-white/5 overflow-hidden grid grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)_minmax(0,0.86fr)] tabular-nums">
-            <div className="border-r border-b border-white/10 bg-slate-800/50 px-2.5 py-1.5 text-xs font-bold text-slate-400 whitespace-nowrap flex items-center">Nährstoff</div>
-            <div className="border-r border-b border-white/10 bg-slate-800/50 px-2 py-1.5 text-xs font-bold text-slate-400 text-center whitespace-nowrap flex items-center justify-center">pro 100g ✏️</div>
-            <div className="border-b border-white/10 bg-slate-800/50 px-2 py-1 text-center leading-tight flex flex-col justify-center items-center">
-              <div className="text-[10px] font-bold text-slate-400 whitespace-nowrap">Portion</div>
-              <div className="text-slate-400 font-bold text-xs whitespace-nowrap">${formattedGrams}g</div>
-            </div>
+        <div className="w-full apple-settings-group divide-y divide-white/[0.06] tabular-nums">
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-2 bg-slate-900/60 text-[11px] font-medium text-slate-400">
+            <span>Nährstoff</span>
+            <span className="text-center">pro 100g</span>
+            <span className="text-right">Portion (${formattedGrams}g)</span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-brand-400">🔥 Energie</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-brand-400/60 transition-all text-brand-400 w-full">
-                <input type="text" inputMode="decimal" value=${selectedFood?.calories ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, calories: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">kcal</span>
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-brand-400">
+            <span className="text-xs font-semibold truncate">Energie</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-brand-400/60 transition-colors">
+                <input type="text" inputMode="decimal" value=${selectedFood?.calories ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, calories: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">kcal</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-brand-400 bg-slate-900/30 transition-all duration-200">
-              ${Math.round(parseDecimalInput(selectedFood?.calories) * ((amount || 0) / 100))}<span className="text-[10px] pointer-events-none">kcal</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Math.round(parseDecimalInput(selectedFood?.calories) * ((amount || 0) / 100))}<span className="text-[10px] ml-0.5 opacity-80">kcal</span></span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-fuchsia-400">💪🏼 Protein</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-fuchsia-400/60 transition-all text-fuchsia-400 w-full">
-                <input type="text" inputMode="decimal" value=${selectedFood?.protein ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, protein: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-fuchsia-400">
+            <span className="text-xs font-semibold truncate">Protein</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-fuchsia-400/60 transition-colors">
+                <input type="text" inputMode="decimal" value=${selectedFood?.protein ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, protein: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-fuchsia-400 bg-slate-900/30 transition-all duration-200">
-              ${Number(parseDecimalInput(selectedFood?.protein) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number(parseDecimalInput(selectedFood?.protein) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-blue-400">🍞 Kohlenhydrate</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-blue-400/60 transition-all text-blue-400 w-full">
-                <input type="text" inputMode="decimal" value=${selectedFood?.carbs ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, carbs: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-blue-400">
+            <span className="text-xs font-semibold truncate">Kohlenhydrate</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-blue-400/60 transition-colors">
+                <input type="text" inputMode="decimal" value=${selectedFood?.carbs ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, carbs: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-400 bg-slate-900/30 transition-all duration-200">
-              ${Number(parseDecimalInput(selectedFood?.carbs) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number(parseDecimalInput(selectedFood?.carbs) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-blue-500"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🍭 Zucker</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-blue-400/60 transition-all text-blue-500 w-full">
-                <input type="text" inputMode="decimal" value=${selectedFood?.sugar ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, sugar: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-blue-500">
+            <span className="pl-3 text-[11px] font-medium truncate">Zucker</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-blue-500/60 transition-colors">
+                <input type="text" inputMode="decimal" value=${selectedFood?.sugar ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, sugar: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-blue-500 bg-slate-900/30 transition-all duration-200">
-              ${Number(parseDecimalInput(selectedFood?.sugar) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number(parseDecimalInput(selectedFood?.sugar) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-400">🥑 Fett</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-amber-400/60 transition-all text-amber-400 w-full">
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-amber-400">
+            <span className="text-xs font-semibold truncate">Fett</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-amber-400/60 transition-colors">
                 <input type="text" inputMode="decimal" value=${selectedFood?.fat ?? 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => {
                   const rawVal = sanitizeDecimalText(e.target.value);
                   const numFat = parseDecimalInput(rawVal);
@@ -4811,17 +4763,17 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     fat: rawVal,
                     unsaturatedFat: Math.max(0, Math.round((numFat - numSat) * 10) / 10)
                   });
-                }} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
+                }} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-400 bg-slate-900/30 transition-all duration-200">
-              ${Number(parseDecimalInput(selectedFood?.fat) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number(parseDecimalInput(selectedFood?.fat) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
+          </div>
 
-            <div className="border-r border-b border-white/5 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-600"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🧈 gesättigt</div>
-            <div className="border-r border-b border-white/5 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-amber-400/60 transition-all text-amber-600 w-full">
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-amber-500">
+            <span className="pl-3 text-[11px] font-medium truncate">gesättigt</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-amber-500/60 transition-colors">
                 <input type="text" inputMode="decimal" value=${selectedFood?.saturatedFat !== undefined ? (typeof selectedFood.saturatedFat === 'number' ? Math.round(selectedFood.saturatedFat * 10) / 10 : selectedFood.saturatedFat) : 0} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => {
                   const rawVal = sanitizeDecimalText(e.target.value);
                   const numSat = parseDecimalInput(rawVal);
@@ -4831,26 +4783,25 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     saturatedFat: rawVal,
                     unsaturatedFat: Math.max(0, Math.round((numFat - numSat) * 10) / 10)
                   });
-                }} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
+                }} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
               </div>
             </div>
-            <div className="border-b border-white/5 px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-600 bg-slate-900/30 transition-all duration-200">
-              ${Number(parseDecimalInput(selectedFood?.saturatedFat) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
-
-            <div className="border-r border-white/10 px-2.5 py-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:text-xs font-semibold text-amber-200"><span className="text-[9px] text-slate-500 font-normal select-none -mr-0.5">↳</span> 🌱 ungesättigt</div>
-            <div className="border-r border-white/10 p-1 flex items-center">
-              <div className="bg-slate-800/90 hover:bg-slate-800 border border-white/10 rounded-xl px-1.5 py-1 flex items-center justify-center gap-1 focus-within:ring-1 focus-within:ring-amber-400/60 transition-all text-amber-200 w-full">
-                <input type="text" inputMode="decimal" value=${selectedFood?.unsaturatedFat !== undefined ? (typeof selectedFood.unsaturatedFat === 'number' ? Math.round(selectedFood.unsaturatedFat * 10) / 10 : selectedFood.unsaturatedFat) : Math.max(0, Math.round((parseDecimalInput(selectedFood?.fat) - parseDecimalInput(selectedFood?.saturatedFat)) * 10) / 10)} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, unsaturatedFat: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-bold w-full outline-none focus:text-white"/>
-                <span className="text-[10px] pointer-events-none">g</span>
-              </div>
-            </div>
-            <div className="px-2 py-1.5 flex items-center justify-center gap-0.5 text-center whitespace-nowrap text-xs font-bold text-amber-200 bg-slate-900/30 transition-all duration-200">
-              ${Number((selectedFood?.unsaturatedFat !== undefined ? parseDecimalInput(selectedFood.unsaturatedFat) : Math.max(0, parseDecimalInput(selectedFood?.fat) - parseDecimalInput(selectedFood?.saturatedFat))) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] pointer-events-none">g</span>
-            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number(parseDecimalInput(selectedFood?.saturatedFat) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
           </div>
-        <button type="button" onClick=${handleSafeAction(() => addEntry(selectedFood))} className="w-full mt-3 sm:mt-3.5 apple-btn-primary text-slate-950 py-3.5 sm:py-4 rounded-2xl font-bold text-sm tracking-tight active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2.5">${isThinking ? html`<${LoaderIcon} size=${20}/>` : editingInstanceId ? 'Änderungen speichern' : 'Hinzufügen'}</button>
+
+          <div className="grid grid-cols-[1.25fr_1fr_0.85fr] items-center px-3 py-1.5 text-amber-200">
+            <span className="pl-3 text-[11px] font-medium truncate">ungesättigt</span>
+            <div className="px-1">
+              <div className="bg-slate-950/75 border border-white/10 rounded-lg px-2 py-1 flex items-center justify-center gap-1 focus-within:border-amber-300/60 transition-colors">
+                <input type="text" inputMode="decimal" value=${selectedFood?.unsaturatedFat !== undefined ? (typeof selectedFood.unsaturatedFat === 'number' ? Math.round(selectedFood.unsaturatedFat * 10) / 10 : selectedFood.unsaturatedFat) : Math.max(0, Math.round((parseDecimalInput(selectedFood?.fat) - parseDecimalInput(selectedFood?.saturatedFat)) * 10) / 10)} onFocus=${e => setTimeout(() => e.target.select(), 50)} onChange=${e => setSelectedFood({...selectedFood, unsaturatedFat: sanitizeDecimalText(e.target.value)})} className="bg-transparent text-center text-xs font-semibold w-full outline-none focus:text-white"/>
+                <span className="text-[10px] opacity-70 pointer-events-none">g</span>
+              </div>
+            </div>
+            <span className="text-right text-xs font-semibold whitespace-nowrap">${Number((selectedFood?.unsaturatedFat !== undefined ? parseDecimalInput(selectedFood.unsaturatedFat) : Math.max(0, parseDecimalInput(selectedFood?.fat) - parseDecimalInput(selectedFood?.saturatedFat))) * ((amount || 0) / 100)).toFixed(1).replace(/\.0$/, '')}<span className="text-[10px] ml-0.5 opacity-80">g</span></span>
+          </div>
+        </div>
+        <button type="button" onClick=${handleSafeAction(() => addEntry(selectedFood))} className="w-full mt-3.5 apple-btn-primary text-slate-950 py-3.5 rounded-[0.875rem] font-semibold text-sm active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2">${isThinking ? html`<${LoaderIcon} size=${18}/>` : editingInstanceId ? 'Änderungen speichern' : 'Hinzufügen'}</button>
       </div>`;
     })()}
     ${view === 'dashboard' && html`<div
@@ -4909,27 +4860,47 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
         setDayExitDir(null);
         didDaySwipeRef.current = false;
       }}
-    ><div className="flex justify-between items-center mb-4 mt-2"><div><h1 className="text-2xl font-bold tracking-tight text-white">Kalorien-Zähler</h1><div className="flex items-center gap-1 mt-1 -ml-2">
-  <button type="button" aria-label="Vorheriger Tag" onClick=${() => navigateDay(-1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowLeftIcon} size=${16}/></button>
-  <button key=${selectedDate} type="button" onClick=${() => {
-    triggerHaptic('light');
-    const curD = parseLocalDate(selectedDate);
-    setCalendarMonth(curD.getMonth());
-    setCalendarYear(curD.getFullYear());
-    setShowCalendarModal(true);
-  }} className="animate-date-pill text-[11px] font-bold text-brand-300 tracking-wide min-w-[74px] text-center bg-brand-500/12 border border-brand-400/20 px-3.5 py-1.5 rounded-full hover:bg-brand-500/20 active:scale-95 transition-all tabular-nums">
-    ${selectedDate === getLocalToday() ? 'Heute, ' : ''}${parseLocalDate(selectedDate).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' })}
-  </button>
-  <button type="button" aria-label="Nächster Tag" onClick=${() => navigateDay(1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowRightIcon} size=${16}/></button>
-  ${selectedDate !== getLocalToday() && html`
-    <button type="button" onClick=${() => {
-      triggerHaptic('light');
+    >${(() => {
       const todayStr = getLocalToday();
-      setDayTransition({ key: Date.now(), dir: selectedDate < todayStr ? 'next' : 'prev' });
-      setSelectedDate(todayStr);
-    }} className="ml-0.5 text-[10px] font-bold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all">Heute</button>
-  `}
-</div></div><button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(true); }} aria-label="Menü öffnen" title="Menü" className="p-2.5 glass-card rounded-[0.875rem] border border-white/10 active:scale-90 transition-all text-brand-400"><${MenuIcon} size=${20}/></button></div>
+      const yesterdayStr = addDaysToDateStr(todayStr, -1);
+      const tomorrowStr = addDaysToDateStr(todayStr, 1);
+      const parsedD = parseLocalDate(selectedDate);
+      const mainTitle = selectedDate === todayStr ? 'Heute'
+        : selectedDate === yesterdayStr ? 'Gestern'
+        : selectedDate === tomorrowStr ? 'Morgen'
+        : parsedD.toLocaleDateString('de-DE', { day: '2-digit', month: 'short' });
+      const subTitle = parsedD.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'short' });
+      return html`
+        <div className="flex items-center justify-between gap-2 mb-4 mt-1">
+          <div className="flex items-center gap-1 min-w-0 -ml-2">
+            <button type="button" aria-label="Vorheriger Tag" onClick=${() => navigateDay(-1)} className="p-2 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation shrink-0"><${ArrowLeftIcon} size=${16}/></button>
+            <button
+              key=${selectedDate}
+              type="button"
+              onClick=${() => {
+                triggerHaptic('light');
+                setCalendarMonth(parsedD.getMonth());
+                setCalendarYear(parsedD.getFullYear());
+                setShowCalendarModal(true);
+              }}
+              className="animate-date-pill text-left px-1.5 py-0.5 rounded-xl active:opacity-75 transition-opacity min-w-0"
+            >
+              <h1 className="text-2xl font-bold tracking-tight text-white leading-tight truncate">${mainTitle}</h1>
+              <div className="text-xs font-medium text-brand-400 leading-tight mt-0.5 truncate tabular-nums">${subTitle}</div>
+            </button>
+            <button type="button" aria-label="Nächster Tag" onClick=${() => navigateDay(1)} className="p-2 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation shrink-0"><${ArrowRightIcon} size=${16}/></button>
+            ${selectedDate !== todayStr && html`
+              <button type="button" onClick=${() => {
+                triggerHaptic('light');
+                setDayTransition({ key: Date.now(), dir: selectedDate < todayStr ? 'next' : 'prev' });
+                setSelectedDate(todayStr);
+              }} className="ml-0.5 text-[11px] font-semibold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all shrink-0">Heute</button>
+            `}
+          </div>
+          <button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(true); }} aria-label="Menü öffnen" title="Menü" className="p-2.5 glass-card rounded-[0.875rem] border border-white/10 active:scale-90 transition-all text-brand-400 shrink-0"><${MenuIcon} size=${20}/></button>
+        </div>
+      `;
+    })()}
 <div className="relative">
   ${Math.abs(dayDragX) > 12 && !dayExitDir && (() => {
     const isPrev = dayDragX > 0;
@@ -5037,7 +5008,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
       `}
     </div>
   ` : (() => {
-    const renderLogCard = (item) => html`<${SwipeableLogItem} key=${item.instanceId} item=${item} onSelect=${(selected) => { triggerHaptic('light'); setShowDetails(selected); }} onSelectActivity=${(act) => {
+    const renderLogCard = (item) => html`<${SwipeableLogItem} grouped=${true} key=${item.instanceId} item=${item} onSelect=${(selected) => { triggerHaptic('light'); setShowDetails(selected); }} onSelectActivity=${(act) => {
       triggerHaptic('light');
       setActivityDraft({
         name: act.name,
@@ -5077,7 +5048,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                   <span className="text-amber-400">F ${gF}g</span>
                 </span>
               </div>
-              <div>${groupItems.map(renderLogCard)}</div>
+              <div className="apple-settings-group divide-y divide-white/[0.06]">${groupItems.map(renderLogCard)}</div>
             </div>
           `;
         })}
@@ -5092,7 +5063,7 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                 -${Math.round(activityItems.reduce((s, i) => s + (Number(i.burnedCalories || i.calories) || 0), 0))} kcal
               </span>
             </div>
-            <div>${activityItems.map(renderLogCard)}</div>
+            <div className="apple-settings-group border-amber-500/25 divide-y divide-white/[0.06]">${activityItems.map(renderLogCard)}</div>
           </div>
         `}
       </div>
@@ -5420,8 +5391,8 @@ ${showRecipeModal && (() => {
     <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[410] apple-sheet rounded-[1.75rem] px-6 pt-3.5 space-y-5 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto">
       <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowRecipeModal(false); }}/>
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold tracking-tight flex items-center gap-3 text-white">🥗 ${recipeDraft.id && recipes.some(r => r.id === recipeDraft.id) ? 'Rezept bearbeiten' : 'Rezept erstellen'}</h3>
-        <button onClick=${() => { triggerHaptic('light'); setShowRecipeModal(false); }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${20}/></button>
+        <h3 className="text-xl font-bold tracking-tight text-white">${recipeDraft.id && recipes.some(r => r.id === recipeDraft.id) ? 'Rezept bearbeiten' : 'Rezept erstellen'}</h3>
+        <button onClick=${() => { triggerHaptic('light'); setShowRecipeModal(false); }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
       </div>
 
       <div className="flex items-center gap-3">
@@ -5432,7 +5403,7 @@ ${showRecipeModal && (() => {
             newEmoji => setRecipeDraft(prev => ({ ...prev, emoji: newEmoji })),
             () => fetchEmojiForProduct(recipeDraft.name || "Salat")
           );
-        }} className="w-12 h-12 shrink-0 bg-slate-800/80 rounded-2xl flex items-center justify-center text-2xl border border-white/10 shadow-inner">${recipeDraft.emoji || '🥗'}</button>
+        }} className="w-12 h-12 shrink-0 bg-slate-800/75 rounded-[0.875rem] flex items-center justify-center text-2xl border border-white/10">${recipeDraft.emoji || '🥗'}</button>
         <input 
           type="text" 
           placeholder="Rezeptname (z.B. Protein-Pancakes)" 
@@ -5448,66 +5419,68 @@ ${showRecipeModal && (() => {
               } catch(e) {}
             }
           }}
-          className="flex-1 bg-slate-900 border border-white/10 rounded-2xl p-3.5 text-white font-bold outline-none focus:ring-2 focus:ring-brand-500 shadow-inner"
+          className="flex-1 bg-slate-900 border border-white/10 rounded-[0.875rem] p-3 text-sm text-white font-semibold outline-none focus:ring-2 focus:ring-brand-500/60"
         />
       </div>
 
-      <div className="flex items-center justify-between p-3 bg-slate-900/60 rounded-2xl border border-white/5">
-        <span className="text-xs font-bold text-slate-400">Portionen</span>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick=${() => { triggerHaptic('light'); setRecipeDraft(p => ({ ...p, servings: Math.max(1, (p.servings || 1) - 1) })); }} className="p-2 bg-slate-800 rounded-xl active:scale-90 text-white"><${MinusIcon} size=${14}/></button>
-          <span className="font-black text-white text-base">${recipeDraft.servings || 1}</span>
-          <button type="button" onClick=${() => { triggerHaptic('light'); setRecipeDraft(p => ({ ...p, servings: (p.servings || 1) + 1 })); }} className="p-2 bg-brand-500 text-slate-950 rounded-xl active:scale-90"><${PlusIcon} size=${14}/></button>
+      <div className="flex items-center justify-between px-4 py-3 apple-settings-group">
+        <span className="text-sm font-medium text-slate-300">Portionen</span>
+        <div className="flex items-center gap-3 tabular-nums">
+          <button type="button" onClick=${() => { triggerHaptic('light'); setRecipeDraft(p => ({ ...p, servings: Math.max(1, (p.servings || 1) - 1) })); }} className="p-2 bg-slate-800 border border-white/10 rounded-xl active:scale-90 text-white"><${MinusIcon} size=${14}/></button>
+          <span className="font-semibold text-white text-base w-5 text-center">${recipeDraft.servings || 1}</span>
+          <button type="button" onClick=${() => { triggerHaptic('light'); setRecipeDraft(p => ({ ...p, servings: (p.servings || 1) + 1 })); }} className="p-2 apple-btn-primary text-slate-950 rounded-xl active:scale-90"><${PlusIcon} size=${14}/></button>
         </div>
       </div>
 
-      <div className="space-y-3">
-        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block px-1">Zutaten (${recipeDraft.ingredients.length})</span>
+      <div className="space-y-2.5">
+        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em] block px-1">Zutaten (${recipeDraft.ingredients.length})</span>
         
-        <div className="space-y-2">
-          ${recipeDraft.ingredients.map(ing => {
-            const ingKcal = Math.round(ing.baseCalories * (ing.grams / 100));
-            const ingP = Math.round((ing.baseProtein || 0) * (ing.grams / 100));
-            const ingC = Math.round((ing.baseCarbs || 0) * (ing.grams / 100));
-            const ingF = Math.round((ing.baseFat || 0) * (ing.grams / 100));
-            return html`
-              <div key=${ing.id} className="flex justify-between items-center p-3 bg-slate-900/40 rounded-xl border border-white/5 text-xs">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span className="text-base shrink-0">${ing.emoji || '🍽️'}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-white truncate">${ing.name}</div>
-                    <div className="flex items-center gap-1 text-[9px] font-black mt-0.5 whitespace-nowrap">
-                      <span className="text-fuchsia-400">P ${ingP}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-blue-400">K ${ingC}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-amber-400">F ${ingF}g</span>
+        ${recipeDraft.ingredients.length > 0 && html`
+          <div className="apple-settings-group divide-y divide-white/[0.06]">
+            ${recipeDraft.ingredients.map(ing => {
+              const ingKcal = Math.round(ing.baseCalories * (ing.grams / 100));
+              const ingP = Math.round((ing.baseProtein || 0) * (ing.grams / 100));
+              const ingC = Math.round((ing.baseCarbs || 0) * (ing.grams / 100));
+              const ingF = Math.round((ing.baseFat || 0) * (ing.grams / 100));
+              return html`
+                <div key=${ing.id} className="flex justify-between items-center px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span className="text-base shrink-0">${ing.emoji || '🍽️'}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-white truncate">${ing.name}</div>
+                      <div className="flex items-center gap-1 text-[10px] font-medium mt-0.5 whitespace-nowrap">
+                        <span className="text-fuchsia-400">P ${ingP}g</span>
+                        <span className="text-slate-600">·</span>
+                        <span className="text-blue-400">K ${ingC}g</span>
+                        <span className="text-slate-600">·</span>
+                        <span className="text-amber-400">F ${ingF}g</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 pl-2 tabular-nums">
-                  <div className="flex items-center bg-slate-950/90 border border-white/10 rounded-lg px-2 py-1 focus-within:border-brand-400/70">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="Grammzahl bearbeiten"
-                      value=${ing.gramsRaw !== undefined ? ing.gramsRaw : ing.grams}
-                      onFocus=${e => setTimeout(() => e.target.select(), 50)}
-                      onChange=${e => updateIngredientGrams(ing.id, e.target.value)}
-                      className="w-10 bg-transparent text-right text-xs font-bold text-white outline-none"
-                    />
-                    <span className="text-[10px] text-slate-400 font-bold ml-0.5">g</span>
+                  <div className="flex items-center gap-2 shrink-0 pl-2 tabular-nums">
+                    <div className="flex items-center bg-slate-950/90 border border-white/10 rounded-lg px-2 py-1 focus-within:border-brand-400/70">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        aria-label="Grammzahl bearbeiten"
+                        value=${ing.gramsRaw !== undefined ? ing.gramsRaw : ing.grams}
+                        onFocus=${e => setTimeout(() => e.target.select(), 50)}
+                        onChange=${e => updateIngredientGrams(ing.id, e.target.value)}
+                        className="w-10 bg-transparent text-right text-xs font-semibold text-white outline-none"
+                      />
+                      <span className="text-[10px] text-slate-400 font-medium ml-0.5">g</span>
+                    </div>
+                    <span className="text-brand-400 font-semibold whitespace-nowrap min-w-[3.4rem] text-right">${ingKcal} kcal</span>
+                    <button onClick=${() => removeIngredientFromDraft(ing.id)} className="p-1 text-slate-500 hover:text-rose-400 active:scale-90 transition-all"><${TrashIcon} size=${14}/></button>
                   </div>
-                  <span className="text-brand-400 font-bold whitespace-nowrap min-w-[3.4rem] text-right">${ingKcal} kcal</span>
-                  <button onClick=${() => removeIngredientFromDraft(ing.id)} className="p-1 text-slate-500 hover:text-rose-500 active:scale-90 transition-all"><${TrashIcon} size=${14}/></button>
                 </div>
-              </div>
-            `;
-          })}
-        </div>
+              `;
+            })}
+          </div>
+        `}
 
-        <div className="p-4 bg-slate-900/80 rounded-2xl border border-white/10 space-y-3">
-          <span className="text-[10px] font-black text-brand-400 uppercase tracking-widest block">Zutat hinzufügen</span>
+        <div className="p-3.5 apple-settings-group space-y-2.5">
+          <span className="text-xs font-semibold text-brand-400 block">Zutat hinzufügen</span>
           
           <div className="relative">
             <input
@@ -5518,10 +5491,10 @@ ${showRecipeModal && (() => {
                 setDraftSelectedFood(null);
                 setDraftIngSearch(e.target.value);
               }}
-              className="w-full p-3 bg-slate-950 border border-white/10 rounded-xl text-xs font-bold text-white outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full p-2.5 bg-slate-950 border border-white/10 rounded-xl text-xs font-medium text-white outline-none focus:ring-1 focus:ring-brand-500"
             />
             ${historyMatches.length > 0 && !draftSelectedFood ? html`
-              <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-white/10 rounded-xl overflow-hidden shadow-2xl z-50 max-h-40 overflow-y-auto">
+              <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-white/10 rounded-xl overflow-hidden shadow-xl z-50 max-h-40 overflow-y-auto divide-y divide-white/[0.06]">
                 ${historyMatches.map(h => {
                   const sUnit = getSmartFoodUnit(h);
                   const portionAmount = h.lastAmount || (sUnit ? sUnit.pieceWeight : 100);
@@ -5534,10 +5507,10 @@ ${showRecipeModal && (() => {
                         setDraftIngSearch(h.name);
                         setDraftIngGrams(portionAmount);
                       }}
-                      className="p-2.5 hover:bg-slate-800 flex justify-between items-center cursor-pointer text-xs border-b border-white/5"
+                      className="p-2.5 hover:bg-slate-800 flex justify-between items-center cursor-pointer text-xs"
                     >
                       <span className="text-white font-medium">${h.emoji || '🍽️'} ${h.name}</span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400 tabular-nums">
                         ${sUnit ? `1 ${sUnit.unitName} (${sUnit.pieceWeight}g)` : `${portionAmount}g`}
                       </span>
                     </div>
@@ -5558,19 +5531,19 @@ ${showRecipeModal && (() => {
                     <button
                       type="button"
                       onClick=${() => { triggerHaptic('light'); setDraftIngGrams(Math.max(sUnit.pieceWeight, (Number(draftIngGrams) || sUnit.pieceWeight) - sUnit.pieceWeight)); }}
-                      className="p-2.5 bg-slate-800 rounded-xl text-white active:scale-90 text-xs font-black flex items-center justify-center min-w-[3rem]"
+                      className="p-2.5 bg-slate-800 rounded-xl text-white active:scale-90 flex items-center justify-center min-w-[2.75rem]"
                     >
                       <${MinusIcon} size=${14}/>
                     </button>
-                    <div className="flex-1 bg-slate-950 border border-white/10 rounded-xl py-1.5 px-3 flex items-center justify-between">
-                      <span className="text-xs font-black text-white">${pieceCount} ${sUnit.unitName}</span>
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400">
+                    <div className="flex-1 bg-slate-950 border border-white/10 rounded-xl py-1.5 px-3 flex items-center justify-between tabular-nums">
+                      <span className="text-xs font-semibold text-white">${pieceCount} ${sUnit.unitName}</span>
+                      <div className="flex items-center gap-1 text-xs font-medium text-slate-400">
                         <input
                           type="number"
                           inputMode="decimal"
                           value=${draftIngGrams}
                           onChange=${e => setDraftIngGrams(e.target.value)}
-                          className="bg-transparent text-right font-bold text-white outline-none w-12 border-b border-white/10"
+                          className="bg-transparent text-right font-semibold text-white outline-none w-12 border-b border-white/10"
                         />
                         <span>g</span>
                       </div>
@@ -5578,23 +5551,23 @@ ${showRecipeModal && (() => {
                     <button
                       type="button"
                       onClick=${() => { triggerHaptic('light'); setDraftIngGrams((Number(draftIngGrams) || 0) + sUnit.pieceWeight); }}
-                      className="p-2.5 bg-brand-500 text-slate-950 rounded-xl active:scale-90 text-xs font-black flex items-center justify-center min-w-[3rem]"
+                      className="p-2.5 apple-btn-primary text-slate-950 rounded-xl active:scale-90 flex items-center justify-center min-w-[2.75rem]"
                     >
                       <${PlusIcon} size=${14}/>
                     </button>
                   </div>
                 ` : html`
                   <div className="flex gap-2 items-center">
-                    <div className="flex-1 flex items-center bg-slate-950 border border-white/10 rounded-xl px-3 py-2">
+                    <div className="flex-1 flex items-center bg-slate-950 border border-white/10 rounded-xl px-3 py-2 tabular-nums">
                       <input
                         type="number"
                         inputMode="decimal"
                         value=${draftIngGrams}
                         onChange=${e => setDraftIngGrams(e.target.value)}
                         placeholder="Gramm"
-                        className="bg-transparent text-white font-bold text-xs outline-none w-full text-center"
+                        className="bg-transparent text-white font-semibold text-xs outline-none w-full text-center"
                       />
-                      <span className="text-slate-500 text-xs font-bold">g</span>
+                      <span className="text-slate-500 text-xs font-medium">g</span>
                     </div>
                   </div>
                 `}
@@ -5605,11 +5578,11 @@ ${showRecipeModal && (() => {
                     addIngredientToDraft();
                   }}
                   disabled=${isAddingIngredient}
-                  className="w-full py-3 bg-brand-500 hover:bg-brand-400 disabled:opacity-60 text-slate-950 font-black text-xs rounded-xl uppercase tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 bg-brand-500/18 hover:bg-brand-500/25 border border-brand-400/30 disabled:opacity-60 text-brand-300 font-semibold text-xs rounded-xl active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
                 >
                   ${isAddingIngredient
-                    ? html`<${LoaderIcon} size=${15}/> KI berechnet Zutat...`
-                    : html`<${PlusIcon} size=${15}/> Zutat hinzufügen (${draftIngGrams || 100}g)`}
+                    ? html`<${LoaderIcon} size=${14}/> KI berechnet Zutat…`
+                    : html`<${PlusIcon} size=${14}/> Zutat hinzufügen (${draftIngGrams || 100}g)`}
                 </button>
               </div>
             `;
@@ -5618,9 +5591,9 @@ ${showRecipeModal && (() => {
       </div>
 
       ${recipeDraft.ingredients.length > 0 && html`
-        <div className="p-4 bg-slate-900 rounded-2xl border border-white/5 space-y-1.5 text-center">
-          <div className="text-sm font-black text-white">Gesamt: <span className="text-brand-400">${totalKcal} kcal</span> <span className="text-slate-400 text-xs font-medium">(${totalGrams}g)</span></div>
-          <div className="flex items-center justify-center gap-1.5 text-[10px] font-black tracking-wider">
+        <div className="p-3.5 apple-settings-group space-y-1.5 text-center tabular-nums">
+          <div className="text-sm font-semibold text-white">Gesamt: <span className="text-brand-400">${totalKcal} kcal</span> <span className="text-slate-400 text-xs font-normal">(${totalGrams}g)</span></div>
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium">
             <span className="text-fuchsia-400">P ${totalP}g</span>
             <span className="text-slate-600">·</span>
             <span className="text-blue-400">K ${totalC}g</span>
@@ -5628,10 +5601,10 @@ ${showRecipeModal && (() => {
             <span className="text-amber-400">F ${totalF}g</span>
           </div>
           ${(recipeDraft.servings || 1) > 1 && html`
-            <div className="text-[11px] font-black pt-1 border-t border-white/5 flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-slate-400">↳ Pro Portion:</span>
-              <span className="text-brand-400">${Math.round(totalKcal / recipeDraft.servings)} kcal</span>
-              <span className="text-slate-600">|</span>
+            <div className="text-[11px] font-medium pt-1.5 border-t border-white/[0.06] flex flex-wrap items-center justify-center gap-1.5">
+              <span className="text-slate-400">Pro Portion:</span>
+              <span className="text-brand-400 font-semibold">${Math.round(totalKcal / recipeDraft.servings)} kcal</span>
+              <span className="text-slate-600">·</span>
               <span className="text-fuchsia-400">P ${Math.round(totalP / recipeDraft.servings)}g</span>
               <span className="text-slate-600">·</span>
               <span className="text-blue-400">K ${Math.round(totalC / recipeDraft.servings)}g</span>
@@ -5644,7 +5617,7 @@ ${showRecipeModal && (() => {
 
       <button
         onClick=${saveRecipeDraft}
-        className="w-full py-4 apple-btn-primary text-slate-950 rounded-2xl font-bold text-sm tracking-tight active:scale-[0.98] transition-all"
+        className="w-full py-3.5 apple-btn-primary text-slate-950 rounded-[0.875rem] font-semibold text-sm active:scale-[0.98] transition-all"
       >
         ${recipeDraft.id && recipes.some(r => r.id === recipeDraft.id) ? 'Rezept aktualisieren' : 'Rezept speichern'}
       </button>
@@ -5662,8 +5635,8 @@ ${showActivityModal && html`
   <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[410] apple-sheet rounded-[1.75rem] px-6 pt-3.5 sm:px-8 sm:pt-4 space-y-5 animate-apple-sheet overscroll-contain max-h-[90dvh] overflow-y-auto border-amber-500/30" onClick=${e => e.stopPropagation()}>
     <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowActivityModal(false); setActivityDraft(null); setActivityStep('input'); setEditingInstanceId(null); }}/>
     <div className="flex justify-between items-center">
-      <h3 className="text-xl font-bold tracking-tight flex items-center gap-3 text-amber-400">
-        <${ZapIcon} className="text-amber-400" size=${22}/> KI-Aktivitäts-Tracker
+      <h3 className="text-xl font-bold tracking-tight flex items-center gap-2.5 text-amber-400">
+        <${ZapIcon} className="text-amber-400" size=${20}/> Aktivität
       </h3>
       <button type="button" onClick=${() => {
         triggerHaptic('light');
@@ -5671,24 +5644,24 @@ ${showActivityModal && html`
         setActivityDraft(null);
         setActivityStep('input');
         setEditingInstanceId(null);
-      }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white hover:text-amber-400">
-        <${XIcon} size=${20}/></button>
+      }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white">
+        <${XIcon} size=${18}/></button>
     </div>
 
     ${activityStep === 'input' ? html`
       <div className="space-y-4">
-        <div className="p-3.5 bg-slate-900/70 rounded-2xl border border-amber-500/20 flex items-center justify-between text-[11px] font-bold">
-          <span className="text-slate-400">👤 Deine Profildaten:</span>
-          <span className="text-white">${aiGoalForm.gender || 'männlich'}, ${aiGoalForm.weight || 75} kg, ${aiGoalForm.height || 180} cm</span>
+        <div className="px-3.5 py-2.5 apple-settings-group flex items-center justify-between text-xs tabular-nums">
+          <span className="text-slate-400 font-medium">Profildaten</span>
+          <span className="text-slate-200 font-medium">${aiGoalForm.gender || 'männlich'}, ${aiGoalForm.weight || 75} kg, ${aiGoalForm.height || 180} cm</span>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block px-1">Was hast du gemacht?</label>
+          <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em] block px-1">Was hast du gemacht?</label>
           <textarea
-            placeholder="z.B. 45 Min intensives Krafttraining Oberkörper, 30 Min Joggen (5km), 1 Std. Radfahren, 4000 Schritte Spaziergang..."
+            placeholder="z.B. 45 Min Krafttraining Oberkörper, 30 Min Joggen (5km), 1 Std. Radfahren..."
             value=${activityInput}
             onChange=${e => setActivityInput(e.target.value)}
-            className="w-full p-4 bg-slate-900 border border-amber-500/20 focus:border-amber-400 rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none text-xs sm:text-sm font-medium text-white shadow-inner h-24 resize-none"
+            className="w-full p-3.5 bg-slate-900 border border-white/10 focus:border-amber-400/60 rounded-[0.875rem] focus:ring-2 focus:ring-amber-500/40 outline-none text-sm font-medium text-white h-24 resize-none"
           />
         </div>
 
@@ -5696,20 +5669,20 @@ ${showActivityModal && html`
           type="button"
           onClick=${() => { triggerHaptic('light'); calculateActivityViaAi(activityInput); }}
           disabled=${isActivityLoading}
-          className="w-full py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all shadow-xl text-xs"
+          className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-[0.875rem] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all text-sm"
         >
-          ${isActivityLoading ? html`<${LoaderIcon} size=${18}/> Berechne...` : html`<${SparklesIcon} size=${18}/> Kalorien via KI schätzen`}
+          ${isActivityLoading ? html`<${LoaderIcon} size=${16}/> Berechne…` : html`<${SparklesIcon} size=${16}/> Kalorien via KI schätzen`}
         </button>
 
-        <div className="space-y-2 pt-2 border-t border-white/10">
+        <div className="space-y-2 pt-2 border-t border-white/[0.06]">
           <div className="flex justify-between items-center px-1">
-            <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">
-              ⚡ Vorschläge & Letzte Aktivitäten
+            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
+              Letzte Aktivitäten
             </span>
-            <span className="text-[9px] font-bold text-slate-500">${activityHistory.length} gemerkt</span>
+            <span className="text-[11px] font-medium text-slate-500 tabular-nums">${activityHistory.length}</span>
           </div>
 
-          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+          <div className="apple-settings-group divide-y divide-white/[0.06] max-h-52 overflow-y-auto">
             ${activityHistory.map(act => html`
               <div
                 key=${act.id || act.name}
@@ -5723,28 +5696,28 @@ ${showActivityModal && html`
                   });
                   setActivityStep('preview');
                 }}
-                className="p-3 bg-slate-900/80 hover:bg-slate-900 border border-amber-500/20 hover:border-amber-500/40 rounded-2xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition-all shadow-sm"
+                className="px-3.5 py-2.5 hover:bg-white/[0.03] flex items-center justify-between gap-3 cursor-pointer active:bg-white/[0.05] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl text-amber-400 shadow-inner">
+                  <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-500/12 border border-amber-500/25 flex items-center justify-center text-lg text-amber-400">
                     ${act.emoji || '⚡'}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-xs text-white truncate">${act.name}</div>
-                    <div className="text-[10px] font-black text-amber-400 mt-0.5">
-                      ${act.durationMinutes ? `${act.durationMinutes} Min | ` : ''}⚡ -${act.burnedCalories || 0} kcal
+                    <div className="font-semibold text-sm text-white truncate">${act.name}</div>
+                    <div className="text-xs font-medium text-amber-400 tabular-nums">
+                      ${act.durationMinutes ? `${act.durationMinutes} Min · ` : ''}-${act.burnedCalories || 0} kcal
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0" onClick=${e => e.stopPropagation()}>
+                <div className="flex items-center gap-1 shrink-0" onClick=${e => e.stopPropagation()}>
                   <button
                     type="button"
                     onClick=${() => saveActivity(act)}
-                    className="p-2 bg-amber-500/20 hover:bg-amber-500 text-amber-400 hover:text-slate-950 rounded-xl border border-amber-500/30 active:scale-90 transition-all"
+                    className="p-2 bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-slate-950 rounded-xl border border-amber-500/25 active:scale-90 transition-all"
                     title="Direkt eintragen"
                   >
-                    <${PlusIcon} size=${16}/>
+                    <${PlusIcon} size=${15}/>
                   </button>
                   <button
                     type="button"
@@ -5752,7 +5725,7 @@ ${showActivityModal && html`
                       triggerHaptic('delete');
                       setActivityHistory(prev => (Array.isArray(prev) ? prev : []).filter(a => a.name !== act.name));
                     }}
-                    className="p-2 text-slate-600 hover:text-rose-400 active:scale-90 transition-colors"
+                    className="p-2 text-slate-500 hover:text-rose-400 active:scale-90 transition-colors"
                     title="Entfernen"
                   >
                     <${TrashIcon} size=${14}/>
@@ -5764,30 +5737,30 @@ ${showActivityModal && html`
         </div>
       </div>
     ` : html`
-      <div className="space-y-5 animate-in zoom-in duration-200">
-        <div className="p-5 bg-slate-900/90 rounded-[2rem] border border-amber-500/30 space-y-4">
-          <div className="flex items-center gap-3.5">
+      <div className="space-y-4 animate-in zoom-in duration-200">
+        <div className="p-4 apple-settings-group space-y-4">
+          <div className="flex items-center gap-3">
             <button onClick=${() => {
               triggerHaptic('light');
               openEmojiPicker(
                 activityDraft?.emoji || "⚡",
                 newEmoji => setActivityDraft(p => ({ ...p, emoji: newEmoji }))
               );
-            }} className="w-12 h-12 shrink-0 bg-amber-500/15 rounded-2xl flex items-center justify-center text-2xl border border-amber-500/30 shadow-inner text-amber-400">
+            }} className="w-11 h-11 shrink-0 bg-amber-500/15 rounded-[0.875rem] flex items-center justify-center text-2xl border border-amber-500/25 text-amber-400">
               ${activityDraft?.emoji || '⚡'}
             </button>
             <input
               type="text"
               value=${activityDraft?.name || ''}
               onChange=${e => setActivityDraft({ ...activityDraft, name: e.target.value })}
-              className="flex-1 bg-transparent text-lg font-black text-white outline-none border-b border-white/10 focus:border-amber-400"
+              className="flex-1 bg-transparent text-lg font-bold text-white outline-none border-b border-white/10 focus:border-amber-400 pb-0.5"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-white/5 space-y-1">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">Dauer (Min)</span>
-              <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+            <div className="bg-slate-950/75 p-3 rounded-[0.875rem] border border-white/[0.07] space-y-1">
+              <span className="text-[11px] font-medium text-slate-400 block">Dauer</span>
+              <div className="flex items-baseline gap-1.5">
                 <input
                   type="number"
                   inputMode="numeric"
@@ -5798,16 +5771,16 @@ ${showActivityModal && html`
                     const val = e.target.value.replace(/^0+(?=\d)/, '');
                     setActivityDraft({ ...activityDraft, durationMinutes: val === '' ? 0 : Number(val) });
                   }}
-                  className="bg-transparent text-xl font-black text-white outline-none w-full"
+                  className="bg-transparent text-xl font-bold text-white outline-none w-full"
                 />
-                <span className="text-xs font-bold text-slate-400">Min</span>
+                <span className="text-xs font-medium text-slate-400">Min</span>
               </div>
             </div>
 
-            <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-amber-500/30 space-y-1">
-              <span className="text-[9px] font-black text-amber-400 uppercase tracking-wider block">Verbrannt</span>
-              <div className="flex items-center gap-1">
-                <span className="text-amber-400 font-bold text-lg">-</span>
+            <div className="bg-slate-950/75 p-3 rounded-[0.875rem] border border-amber-500/25 space-y-1">
+              <span className="text-[11px] font-medium text-amber-400 block">Verbrannt</span>
+              <div className="flex items-baseline gap-1">
+                <span className="text-amber-400 font-semibold text-lg">-</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -5818,9 +5791,9 @@ ${showActivityModal && html`
                     const val = e.target.value.replace(/^0+(?=\d)/, '');
                     setActivityDraft({ ...activityDraft, burnedCalories: val === '' ? 0 : Number(val) });
                   }}
-                  className="bg-transparent text-xl font-black text-amber-400 outline-none w-full"
+                  className="bg-transparent text-xl font-bold text-amber-400 outline-none w-full"
                 />
-                <span className="text-xs font-bold text-amber-400/80">kcal</span>
+                <span className="text-xs font-medium text-amber-400/80">kcal</span>
               </div>
             </div>
           </div>
@@ -5842,7 +5815,7 @@ ${showActivityModal && html`
                 }}
                 aria-label="Aktivität löschen"
                 title="Aktivität löschen"
-                className="shrink-0 p-4 bg-rose-500/12 border border-rose-500/25 text-rose-400 rounded-2xl active:scale-95 transition-all"
+                className="shrink-0 p-3.5 bg-rose-500/12 border border-rose-500/25 text-rose-400 rounded-[0.875rem] active:scale-95 transition-all"
               >
                 <${TrashIcon} size=${18}/>
               </button>
@@ -5850,9 +5823,9 @@ ${showActivityModal && html`
             <button
               type="button"
               onClick=${() => saveActivity()}
-              className="flex-1 py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-2xl font-bold text-sm tracking-tight active:scale-[0.98] transition-all shadow-xl flex items-center justify-center gap-2"
+              className="flex-1 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-[0.875rem] font-semibold text-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
-              <${CheckIcon} size=${18}/> ${editingInstanceId ? 'Aktivität aktualisieren' : 'Aktivität eintragen'}
+              <${CheckIcon} size=${17}/> ${editingInstanceId ? 'Aktivität aktualisieren' : 'Aktivität eintragen'}
             </button>
           </div>
           ${!editingInstanceId && html`
@@ -6116,7 +6089,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.4</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.0</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6141,7 +6114,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
       App komplett zurücksetzen
     </button>
   </div>
-</div>`}${isScanning && html`<div className="fixed inset-0 bg-slate-950 z-[300] flex flex-col items-center justify-center p-6 backdrop-blur-3xl animate-in zoom-in duration-300"><div className="w-full max-w-md glass-card rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl"><div className="flex justify-between items-center p-8 bg-slate-900/50"><h3 className="font-black text-xl text-white flex items-center gap-3"><${BarcodeIcon} size=${24} className="text-brand-400"/> Scan</h3><div className="flex items-center gap-2"><button onClick=${toggleTorch} className=${`p-3 rounded-full transition-all ${isTorchOn ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.6)]' : 'bg-slate-800 text-slate-300'}`} title="Taschenlampe"><${FlashlightIcon} size=${18}/></button><button onClick=${stopBarcodeScan} className="p-2 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${XIcon} size=${20}/></button></div></div><div className="p-6"><div className="relative w-full aspect-square rounded-3xl overflow-hidden border-4 border-slate-900 shadow-inner cursor-pointer select-none touch-manipulation" onClick=${handleCameraTap}><div id="qr-reader" className="w-full h-full"/>${focusPoint && html`<div key=${focusPoint.id} className="absolute pointer-events-none z-30 animate-focus-reticle" style=${{ left: `${focusPoint.x}px`, top: `${focusPoint.y}px` }}><div className="w-16 h-16 border-2 border-brand-400 rounded-2xl flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.7)] relative"><div className="w-2 h-2 rounded-full bg-brand-400 shadow-[0_0_8px_rgba(168,85,247,1)]"></div></div></div>`}</div><p className="text-center text-[10px] font-black text-slate-500 uppercase tracking-widest mt-4">Tippe auf das Bild zum Fokussieren</p></div></div></div>`}
+</div>`}${isScanning && html`<div className="fixed inset-0 bg-slate-950 z-[300] flex flex-col items-center justify-center p-5 backdrop-blur-3xl animate-in zoom-in duration-300"><div className="w-full max-w-md glass-card rounded-[1.75rem] overflow-hidden border border-white/10"><div className="flex justify-between items-center px-6 py-4 bg-slate-900/60 border-b border-white/[0.06]"><h3 className="font-bold text-lg text-white flex items-center gap-2.5"><${BarcodeIcon} size=${20} className="text-brand-400"/> Barcode scannen</h3><div className="flex items-center gap-2"><button onClick=${toggleTorch} className=${`p-2.5 rounded-full transition-all ${isTorchOn ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`} title="Taschenlampe"><${FlashlightIcon} size=${17}/></button><button onClick=${stopBarcodeScan} className="p-2 bg-slate-800 rounded-full active:scale-90 transition-all text-white"><${XIcon} size=${18}/></button></div></div><div className="p-5"><div className="relative w-full aspect-square rounded-[1.25rem] overflow-hidden border border-white/10 cursor-pointer select-none touch-manipulation" onClick=${handleCameraTap}><div id="qr-reader" className="w-full h-full"/>${focusPoint && html`<div key=${focusPoint.id} className="absolute pointer-events-none z-30 animate-focus-reticle" style=${{ left: `${focusPoint.x}px`, top: `${focusPoint.y}px` }}><div className="w-16 h-16 border-2 border-brand-400 rounded-2xl flex items-center justify-center relative"><div className="w-2 h-2 rounded-full bg-brand-400"></div></div></div>`}</div><p className="text-center text-xs font-medium text-slate-400 mt-3.5">Tippe auf das Bild zum Fokussieren</p></div></div></div>`}
 
 ${showCalendarModal && (() => {
   const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
@@ -6409,53 +6382,52 @@ ${showAiCoach && html`
       `}
       
       ${aiCoachResult && html`
-        <div className="space-y-6 animate-in zoom-in duration-500">
-          <div className="flex flex-col items-center justify-center p-6 bg-slate-900/50 rounded-[2rem] border border-white/5 relative overflow-hidden">
-            <div className="absolute inset-0 bg-brand-500/10 blur-xl"/>
-            <div className="relative text-5xl font-black text-white mb-2" style=${{ color: (aiCoachResult.score || 0) >= 80 ? '#10b981' : (aiCoachResult.score || 0) >= 50 ? '#f59e0b' : '#ef4444' }}>
-              ${aiCoachResult.score ?? 0}<span className="text-lg opacity-50">/100</span>
+        <div className="space-y-4 animate-in zoom-in duration-300">
+          <div className="flex flex-col items-center justify-center py-5 px-4 apple-settings-group text-center tabular-nums">
+            <div className="text-5xl font-bold tracking-tight mb-1" style=${{ color: (aiCoachResult.score || 0) >= 80 ? '#10b981' : (aiCoachResult.score || 0) >= 50 ? '#f59e0b' : '#ef4444' }}>
+              ${aiCoachResult.score ?? 0}<span className="text-lg font-medium text-slate-500">/100</span>
             </div>
-            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">${aiCoachResult.verdict || "Analyse abgeschlossen"}</div>
+            <div className="text-xs font-medium text-slate-300">${aiCoachResult.verdict || "Analyse abgeschlossen"}</div>
           </div>
           
-          <div className="grid gap-4">
-            <div className="p-5 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl space-y-2">
-              <h4 className="text-xs font-black text-emerald-400 uppercase tracking-widest flex items-center gap-2"><${CheckIcon} size=${14}/> Das war top</h4>
-              <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4 marker:text-emerald-500/50">
+          <div className="apple-settings-group divide-y divide-white/[0.06]">
+            <div className="p-4 space-y-2">
+              <h4 className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5"><${CheckIcon} size=${14}/> Das war top</h4>
+              <ul className="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4 marker:text-emerald-500/60 leading-relaxed">
                 ${(Array.isArray(aiCoachResult.good) ? aiCoachResult.good : []).map(g => html`<li key=${g}>${g}</li>`)}
               </ul>
             </div>
             
-            <div className="p-5 bg-rose-500/10 border border-rose-500/20 rounded-2xl space-y-2">
-              <h4 className="text-xs font-black text-rose-400 uppercase tracking-widest flex items-center gap-2"><${XIcon} size=${14}/> Das geht besser</h4>
-              <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4 marker:text-rose-500/50">
+            <div className="p-4 space-y-2">
+              <h4 className="text-xs font-semibold text-rose-400 flex items-center gap-1.5"><${XIcon} size=${14}/> Das geht besser</h4>
+              <ul className="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4 marker:text-rose-500/60 leading-relaxed">
                 ${(Array.isArray(aiCoachResult.bad) ? aiCoachResult.bad : []).map(b => html`<li key=${b}>${b}</li>`)}
               </ul>
             </div>
             
-            <div className="p-5 bg-brand-500/10 border border-brand-500/20 rounded-2xl space-y-2">
-              <h4 className="text-xs font-black text-brand-400 uppercase tracking-widest flex items-center gap-2">💡 Tipps für dich</h4>
-              <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4 marker:text-brand-500/50">
+            <div className="p-4 space-y-2">
+              <h4 className="text-xs font-semibold text-brand-400 flex items-center gap-1.5"><${SparklesIcon} size=${14}/> Tipps für dich</h4>
+              <ul className="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-4 marker:text-brand-400/60 leading-relaxed">
                 ${(Array.isArray(aiCoachResult.tips) ? aiCoachResult.tips : []).map(t => html`<li key=${t}>${t}</li>`)}
               </ul>
             </div>
           </div>
 
-          <div className="pt-2 border-t border-white/10 space-y-3">
+          <div className="pt-2 border-t border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5"><span>💬</span> Nachfragen an den Coach</h4>
-              ${coachChat.length > 0 && html`<span className="text-[10px] text-slate-500">${Math.ceil(coachChat.length / 2)} Fragen</span>`}
+              <h4 className="text-xs font-semibold text-slate-300">Nachfragen an den Coach</h4>
+              ${coachChat.length > 0 && html`<span className="text-[11px] text-slate-500 tabular-nums">${Math.ceil(coachChat.length / 2)} Fragen</span>`}
             </div>
 
             ${coachChat.length === 0 && html`
               <div className="flex flex-wrap gap-1.5">
-                ${['Protein leichter voll bekommen?', 'Passt mein Kalorienziel?', 'Gute Snack-Ideen für abends?'].map(q => html`
+                ${['Protein leichter voll bekommen?', 'Passt mein Kalorienziel?', 'Gute Ideen für abends?'].map(q => html`
                   <button
                     key=${q}
                     type="button"
                     disabled=${isCoachChatLoading}
                     onClick=${() => sendCoachFollowUp(q)}
-                    className="text-[11px] font-semibold text-slate-300 bg-slate-900/90 hover:bg-slate-800 border border-white/10 px-3 py-1.5 rounded-full active:scale-95 transition-all"
+                    className="text-xs font-medium text-slate-300 bg-slate-900/90 hover:bg-slate-800 border border-white/10 px-3 py-1.5 rounded-full active:scale-95 transition-all"
                   >
                     ${q}
                   </button>
@@ -6475,7 +6447,7 @@ ${showAiCoach && html`
                 ${isCoachChatLoading && html`
                   <div className="flex justify-start">
                     <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-slate-900/90 border border-white/10 text-xs text-slate-400 flex items-center gap-2">
-                      <${LoaderIcon} size=${14} className="text-brand-400"/> Coach denkt nach...
+                      <${LoaderIcon} size=${14} className="text-brand-400"/> Coach denkt nach…
                     </div>
                   </div>
                 `}
@@ -6492,20 +6464,20 @@ ${showAiCoach && html`
                 onChange=${e => setCoachChatInput(e.target.value)}
                 disabled=${isCoachChatLoading}
                 placeholder="Stelle eine Rückfrage..."
-                className="flex-1 min-w-0 bg-slate-900/95 border border-white/12 rounded-2xl px-3.5 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-brand-500/50"
+                className="flex-1 min-w-0 bg-slate-900/95 border border-white/12 rounded-[0.875rem] px-3.5 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-brand-500/50"
               />
               <button
                 type="submit"
                 disabled=${isCoachChatLoading || !coachChatInput.trim()}
                 aria-label="Frage senden"
-                className="p-3 rounded-2xl apple-btn-primary text-slate-950 disabled:opacity-40 active:scale-95 transition-all shrink-0"
+                className="p-3 rounded-[0.875rem] apple-btn-primary text-slate-950 disabled:opacity-40 active:scale-95 transition-all shrink-0"
               >
                 ${isCoachChatLoading ? html`<${LoaderIcon} size=${16}/>` : html`<${SendIcon} size=${16}/>`}
               </button>
             </form>
           </div>
 
-          <button onClick=${() => { triggerHaptic('light'); setAiCoachResult(null); setCoachChat([]); setCoachChatInput(''); }} className="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest bg-slate-800 rounded-2xl active:scale-95 transition-all">Neue Analyse</button>
+          <button onClick=${() => { triggerHaptic('light'); setAiCoachResult(null); setCoachChat([]); setCoachChatInput(''); }} className="w-full py-3 text-slate-300 font-semibold text-xs bg-slate-800/90 border border-white/10 rounded-[0.875rem] active:scale-[0.98] transition-all">Neue Analyse</button>
         </div>
       `}
     </div>
@@ -6530,22 +6502,22 @@ ${showMealIdeasModal && (() => {
         <button type="button" onClick=${() => { if (!isMealIdeasLoading) { triggerHaptic('light'); setShowMealIdeasModal(false); } }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5 bg-slate-900/85 border border-white/8 rounded-2xl p-2.5 text-center tabular-nums">
+      <div className="grid grid-cols-4 gap-1.5 apple-settings-group p-2.5 text-center tabular-nums">
         <div>
-          <div className="text-[9px] font-bold text-slate-500 uppercase">Offen</div>
-          <div className="text-xs font-black text-brand-400">${remKcal} kcal</div>
+          <div className="text-[10px] font-medium text-slate-400">Offen</div>
+          <div className="text-xs font-semibold text-brand-400">${remKcal} kcal</div>
         </div>
         <div>
-          <div className="text-[9px] font-bold text-slate-500 uppercase">Protein</div>
-          <div className="text-xs font-black text-fuchsia-400">${remP}g</div>
+          <div className="text-[10px] font-medium text-slate-400">Protein</div>
+          <div className="text-xs font-semibold text-fuchsia-400">${remP}g</div>
         </div>
         <div>
-          <div className="text-[9px] font-bold text-slate-500 uppercase">Carbs</div>
-          <div className="text-xs font-black text-sky-400">${remC}g</div>
+          <div className="text-[10px] font-medium text-slate-400">Carbs</div>
+          <div className="text-xs font-semibold text-blue-400">${remC}g</div>
         </div>
         <div>
-          <div className="text-[9px] font-bold text-slate-500 uppercase">Fett</div>
-          <div className="text-xs font-black text-amber-400">${remF}g</div>
+          <div className="text-[10px] font-medium text-slate-400">Fett</div>
+          <div className="text-xs font-semibold text-amber-400">${remF}g</div>
         </div>
       </div>
 
@@ -6961,7 +6933,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=7.4').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.0').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
