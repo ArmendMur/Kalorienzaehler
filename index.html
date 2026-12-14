@@ -1707,7 +1707,7 @@ const MacroBar = ({
   const excessPercent = isExceeded ? Math.min(rawPercent - 100, 100) : 0;
   const textColorClass = color ? color.replace('bg-', 'text-') : 'text-white';
   const remaining = Math.round(safeTarget - value);
-  return html`<div className="space-y-1.5"><div className="flex justify-between items-center"><span className="inline-flex items-center gap-2 text-xs font-medium text-slate-200"><span className=${`w-2 h-2 rounded-full shrink-0 ${color}`} aria-hidden="true"/><span>${label}</span></span><span className=${`text-xs font-semibold tabular-nums ${isExceeded ? 'text-rose-400' : textColorClass}`}>${showRemaining
+  return html`<div className="space-y-1.5"><div className="flex justify-between items-center"><span className=${`text-xs font-semibold ${textColorClass}`}>${label}</span><span className=${`text-xs font-semibold tabular-nums ${isExceeded ? 'text-rose-400' : textColorClass}`}>${showRemaining
     ? (remaining < 0 ? `${Math.abs(remaining)}g drüber` : `noch ${remaining}g`)
     : html`${Math.round(value)}g <span className=${isExceeded ? 'font-semibold' : 'font-normal opacity-75'}>/ ${target}g</span>`}</span></div><div className="h-1.5 w-full bg-slate-800/70 rounded-full overflow-hidden relative"><div className=${`h-full ${color} rounded-full transition-all duration-700 ease-out absolute top-0 left-0`} style=${{
     width: `${mainPercent}%`
@@ -1726,7 +1726,6 @@ const SubMacroRow = ({
 const GoalInput = ({
   label,
   unit = 'g',
-  dotColor = 'bg-brand-400',
   value,
   color,
   onChange
@@ -1741,10 +1740,7 @@ const GoalInput = ({
   };
   return html`
     <label className="flex items-center justify-between gap-3 px-4 py-3.5 cursor-text active:bg-white/[0.02] transition-colors">
-      <span className="inline-flex items-center gap-2.5 text-sm font-medium text-slate-200 min-w-0">
-        <span className=${`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true"/>
-        <span className="truncate">${label}</span>
-      </span>
+      <span className=${`text-sm font-medium truncate min-w-0 ${color}`}>${label}</span>
       <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums">
         ${saved && html`<span className="text-emerald-400" aria-hidden="true"><${CheckIcon} size=${14} strokeWidth=${2.6}/></span>`}
         <input
@@ -2070,7 +2066,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v7.1';
+  const CURRENT_APP_VERSION = 'v7.2';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5913,11 +5909,11 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
   <section className="space-y-1.5">
     <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em] px-2">Tagesziele</h4>
     <div className="apple-settings-group divide-y divide-white/[0.06]">
-      <${GoalInput} label="Energie" unit="kcal" dotColor="bg-brand-400" value=${user.target} color="text-brand-300" onChange=${v => setUser({ ...user, target: v })}/>
-      <${GoalInput} label="Protein" unit="g" dotColor="bg-fuchsia-400" value=${user.targetP} color="text-fuchsia-300" onChange=${v => setUser({ ...user, targetP: v })}/>
-      <${GoalInput} label="Kohlenhydrate" unit="g" dotColor="bg-blue-400" value=${user.targetC} color="text-blue-300" onChange=${v => setUser({ ...user, targetC: v })}/>
-      <${GoalInput} label="Fett" unit="g" dotColor="bg-amber-400" value=${user.targetF} color="text-amber-300" onChange=${v => setUser({ ...user, targetF: v })}/>
-      <${GoalInput} label="Max. Zucker" unit="g" dotColor="bg-sky-400" value=${user.targetS ?? 50} color="text-sky-300" onChange=${v => setUser({ ...user, targetS: v })}/>
+      <${GoalInput} label="Energie" unit="kcal" value=${user.target} color="text-brand-400" onChange=${v => setUser({ ...user, target: v })}/>
+      <${GoalInput} label="Protein" unit="g" value=${user.targetP} color="text-fuchsia-400" onChange=${v => setUser({ ...user, targetP: v })}/>
+      <${GoalInput} label="Kohlenhydrate" unit="g" value=${user.targetC} color="text-blue-400" onChange=${v => setUser({ ...user, targetC: v })}/>
+      <${GoalInput} label="Fett" unit="g" value=${user.targetF} color="text-amber-400" onChange=${v => setUser({ ...user, targetF: v })}/>
+      <${GoalInput} label="Max. Zucker" unit="g" value=${user.targetS ?? 50} color="text-sky-400" onChange=${v => setUser({ ...user, targetS: v })}/>
     </div>
   </section>
 
@@ -6110,7 +6106,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.1</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.2</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6955,7 +6951,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=7.1').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=7.2').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
