@@ -2069,7 +2069,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.5';
+  const CURRENT_APP_VERSION = 'v8.6';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5091,20 +5091,22 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
               <div className="flex items-end justify-between gap-3 px-3 pt-1 tabular-nums">
                 <div className="min-w-0">
                   <div className="text-[15px] font-semibold tracking-tight text-white leading-tight">${group.label}</div>
-                  <div className="flex items-center gap-2 text-[11px] font-medium mt-0.5 whitespace-nowrap">
-                    <span className="text-fuchsia-400/90">P ${gP}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-blue-400/90">K ${gC}g</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-amber-400/90">F ${gF}g</span>
-                  </div>
-                  ${gTotalMacro > 0 && html`
-                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                      ${rawP > 0 && html`<div style=${{ flex: rawP }} className="bg-fuchsia-400 h-full"/>`}
-                      ${rawC > 0 && html`<div style=${{ flex: rawC }} className="bg-blue-400 h-full"/>`}
-                      ${rawF > 0 && html`<div style=${{ flex: rawF }} className="bg-amber-400 h-full"/>`}
+                  <div className="inline-flex flex-col items-stretch mt-0.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap">
+                      <span className="text-fuchsia-400/90">P ${gP}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-blue-400/90">K ${gC}g</span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-amber-400/90">F ${gF}g</span>
                     </div>
-                  `}
+                    ${gTotalMacro > 0 && html`
+                      <div className="mt-1.5 flex h-1 w-full overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                        ${rawP > 0 && html`<div style=${{ flex: rawP }} className="bg-fuchsia-400 h-full"/>`}
+                        ${rawC > 0 && html`<div style=${{ flex: rawC }} className="bg-blue-400 h-full"/>`}
+                        ${rawF > 0 && html`<div style=${{ flex: rawF }} className="bg-amber-400 h-full"/>`}
+                      </div>
+                    `}
+                  </div>
                 </div>
                 <div className="shrink-0 text-sm font-semibold text-brand-400 whitespace-nowrap leading-tight pb-0.5">
                   ${gKcal} <span className="text-[11px] font-medium text-brand-400/75">kcal</span>
@@ -6149,7 +6151,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.5</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.6</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -7008,7 +7010,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.5').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.6').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
