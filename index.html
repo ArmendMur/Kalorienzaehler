@@ -2043,7 +2043,7 @@ function App() {
   const [weightRange, setWeightRange] = useState('all');
   const [showAllWeightHistory, setShowAllWeightHistory] = useState(false);
   const [showMenuModal, setShowMenuModal] = useState(false);
-  const [expandedMealMacros, setExpandedMealMacros] = useState({});
+  const [selectedMealModal, setSelectedMealModal] = useState(null);
 
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceMode, setVoiceMode] = useState('track');
@@ -2070,7 +2070,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.8';
+  const CURRENT_APP_VERSION = 'v8.9';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -2889,14 +2889,14 @@ Antworte AUSSCHLIESSLICH mit validem JSON:
   };
 
   useEffect(() => {
-    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog || barcodeNotFoundCode || showWeightModal || showMealIdeasModal || showMenuModal);
+    const isModalOpen = !!(selectedFood || showAiModal || showDetails || isScanning || showRecipeModal || showActivityModal || showCalendarModal || showAiCoach || emojiPickerConfig || confirmDialog || barcodeNotFoundCode || showWeightModal || showMealIdeasModal || showMenuModal || selectedMealModal);
     document.body.style.overflow = isModalOpen ? 'hidden' : '';
     document.body.style.touchAction = isModalOpen ? 'none' : '';
     return () => {
       document.body.style.overflow = '';
       document.body.style.touchAction = '';
     };
-  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog, barcodeNotFoundCode, showWeightModal, showMealIdeasModal, showMenuModal]);
+  }, [selectedFood, showAiModal, showDetails, isScanning, showRecipeModal, showActivityModal, showCalendarModal, showAiCoach, emojiPickerConfig, confirmDialog, barcodeNotFoundCode, showWeightModal, showMealIdeasModal, showMenuModal, selectedMealModal]);
 
   // Kamera sicher ausschalten, wenn die Komponente entladen wird oder isScanning false ist
   useEffect(() => {
@@ -5080,52 +5080,23 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
           const groupItems = foodItems.filter(i => normalizeMealType(i.mealType, i.timestamp) === group.id);
           if (groupItems.length === 0) return null;
           const gKcal = Math.round(groupItems.reduce((s, i) => s + (Number(i.calories) || 0), 0));
-          const rawP = groupItems.reduce((s, i) => s + Math.max(0, Number(i.protein) || 0), 0);
-          const rawC = groupItems.reduce((s, i) => s + Math.max(0, Number(i.carbs) || 0), 0);
-          const rawF = groupItems.reduce((s, i) => s + Math.max(0, Number(i.fat) || 0), 0);
-          const gP = Math.round(rawP);
-          const gC = Math.round(rawC);
-          const gF = Math.round(rawF);
-          const gTotalMacro = rawP + rawC + rawF;
-          const isMealExpanded = Boolean(expandedMealMacros[group.id]);
           return html`
             <div key=${group.id} className="space-y-2">
               <button
                 type="button"
-                aria-expanded=${isMealExpanded}
                 onClick=${() => {
                   triggerHaptic('light');
-                  setExpandedMealMacros(prev => ({ ...prev, [group.id]: !prev[group.id] }));
+                  setSelectedMealModal(group.id);
                 }}
-                className="w-full text-left px-3 pt-1 pb-0.5 rounded-xl active:opacity-75 transition-opacity tabular-nums"
+                className="w-full text-left flex items-center justify-between gap-3 px-3 pt-1 pb-0.5 rounded-xl active:opacity-75 transition-opacity tabular-nums"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[15px] font-semibold tracking-tight text-white leading-tight flex items-center gap-1.5">
-                    <span>${group.label}</span>
-                    <${ChevronDownIcon} size=${13} className=${`text-slate-500 transition-transform duration-200 ${isMealExpanded ? 'rotate-180 text-slate-300' : ''}`}/>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold text-brand-400 whitespace-nowrap leading-tight">
-                    ${gKcal} <span className="text-[11px] font-medium text-brand-400/75">kcal</span>
-                  </span>
-                </div>
-                ${isMealExpanded && html`
-                  <div className="inline-flex flex-col items-stretch mt-1.5 animate-in fade-in duration-150">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap">
-                      <span className="text-fuchsia-400/90">P ${gP}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-blue-400/90">K ${gC}g</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-amber-400/90">F ${gF}g</span>
-                    </div>
-                    ${gTotalMacro > 0 && html`
-                      <div className="mt-1.5 flex h-1 w-full overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
-                        ${rawP > 0 && html`<div style=${{ flex: rawP }} className="bg-fuchsia-400 h-full"/>`}
-                        ${rawC > 0 && html`<div style=${{ flex: rawC }} className="bg-blue-400 h-full"/>`}
-                        ${rawF > 0 && html`<div style=${{ flex: rawF }} className="bg-amber-400 h-full"/>`}
-                      </div>
-                    `}
-                  </div>
-                `}
+                <span className="text-[15px] font-semibold tracking-tight text-white leading-tight flex items-center gap-1">
+                  <span>${group.label}</span>
+                  <${ChevronRightIcon} size=${14} className="text-slate-500"/>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-brand-400 whitespace-nowrap leading-tight">
+                  ${gKcal} <span className="text-[11px] font-medium text-brand-400/75">kcal</span>
+                </span>
               </button>
               <div>${groupItems.map(renderLogCard)}</div>
             </div>
@@ -6166,7 +6137,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.8</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.9</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6699,6 +6670,147 @@ ${showMealIdeasModal && (() => {
   `;
 })()}
 
+${selectedMealModal && (() => {
+  const mealGroup = MEAL_GROUPS.find(m => m.id === selectedMealModal);
+  if (!mealGroup) return null;
+  const mealItems = (Array.isArray(dailyLog?.items) ? dailyLog.items : [])
+    .filter(i => !i.isActivity && normalizeMealType(i.mealType, i.timestamp) === selectedMealModal);
+  const mTotals = mealItems.reduce((acc, i) => {
+    const fVal = Math.max(0, Number(i.fat) || 0);
+    const sfVal = Math.max(0, Number(i.saturatedFat) || 0);
+    const ufVal = i.unsaturatedFat !== undefined ? Math.max(0, Number(i.unsaturatedFat) || 0) : Math.max(0, fVal - sfVal);
+    return {
+      kcal: acc.kcal + Math.max(0, Number(i.calories) || 0),
+      p: acc.p + Math.max(0, Number(i.protein) || 0),
+      c: acc.c + Math.max(0, Number(i.carbs) || 0),
+      s: acc.s + Math.max(0, Number(i.sugar) || 0),
+      f: acc.f + fVal,
+      sf: acc.sf + sfVal,
+      uf: acc.uf + ufVal
+    };
+  }, { kcal: 0, p: 0, c: 0, s: 0, f: 0, sf: 0, uf: 0 });
+  const mTotalMacro = mTotals.p + mTotals.c + mTotals.f;
+  const kcalShare = totals.kcal > 0 ? Math.round((mTotals.kcal / totals.kcal) * 100) : 0;
+  const closeMealModal = () => { triggerHaptic('light'); setSelectedMealModal(null); };
+
+  return html`
+    <div className="fixed inset-0 bg-slate-950/85 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${closeMealModal}/>
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[1.75rem] px-5 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain max-h-[88dvh] overflow-y-auto">
+      <${SheetGrabber} onClose=${closeMealModal}/>
+      <div className="flex items-start justify-between gap-3 px-0.5">
+        <div className="min-w-0">
+          <h3 className="text-xl font-bold tracking-tight text-white leading-tight">${mealGroup.label}</h3>
+          <p className="text-xs text-slate-400 mt-0.5 tabular-nums">${formatDate(selectedDate)} · ${mealItems.length} ${mealItems.length === 1 ? 'Eintrag' : 'Einträge'}</p>
+        </div>
+        <button type="button" onClick=${closeMealModal} className="shrink-0 p-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full active:scale-90 transition-all text-slate-300"><${XIcon} size=${16}/></button>
+      </div>
+
+      <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-4 space-y-3.5 tabular-nums">
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold tracking-tight text-brand-400">${Math.round(mTotals.kcal)}</span>
+            <span className="text-xs font-semibold text-brand-400/75">kcal</span>
+          </div>
+          ${totals.kcal > 0 && mealItems.length > 0 && html`
+            <span className="text-[11px] font-medium text-slate-400 bg-white/[0.05] px-2.5 py-1 rounded-full">${kcalShare}% vom Tag</span>
+          `}
+        </div>
+
+        ${mTotalMacro > 0 && html`
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: Protein / Kohlenhydrate / Fett">
+            ${mTotals.p > 0 && html`<div style=${{ flex: mTotals.p }} className="bg-fuchsia-400 h-full"/>`}
+            ${mTotals.c > 0 && html`<div style=${{ flex: mTotals.c }} className="bg-blue-400 h-full"/>`}
+            ${mTotals.f > 0 && html`<div style=${{ flex: mTotals.f }} className="bg-amber-400 h-full"/>`}
+          </div>
+        `}
+
+        <div className="divide-y divide-white/[0.06] -mx-1 px-1">
+          <div className="py-2.5 flex items-center justify-between">
+            <span className="text-xs font-semibold text-fuchsia-400">Protein</span>
+            <span className="text-sm font-semibold text-fuchsia-400">${Math.round(mTotals.p)}g</span>
+          </div>
+          <div className="py-2.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-blue-400">Kohlenhydrate</span>
+              <span className="text-sm font-semibold text-blue-400">${Math.round(mTotals.c)}g</span>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-blue-500">Zucker</span>
+              <span className="font-semibold text-blue-500">${Math.round(mTotals.s)}g</span>
+            </div>
+          </div>
+          <div className="pt-2.5 pb-0.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-amber-400">Fett</span>
+              <span className="text-sm font-semibold text-amber-400">${Math.round(mTotals.f)}g</span>
+            </div>
+            <div className="grid grid-cols-2 gap-4 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-amber-500">gesättigt</span>
+                <span className="font-semibold text-amber-500">${Math.round(mTotals.sf)}g</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-amber-200">ungesättigt</span>
+                <span className="font-semibold text-amber-200">${Math.round(mTotals.uf)}g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em] px-1">Einträge</div>
+        ${mealItems.length === 0 ? html`
+          <div className="bg-white/[0.025] border border-white/[0.06] rounded-2xl py-6 px-4 text-center text-xs text-slate-400">
+            Keine Einträge in dieser Mahlzeit
+          </div>
+        ` : html`
+          <div className="bg-white/[0.025] border border-white/[0.06] rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
+            ${mealItems.map(item => {
+              const iP = Math.max(0, Number(item.protein) || 0);
+              const iC = Math.max(0, Number(item.carbs) || 0);
+              const iF = Math.max(0, Number(item.fat) || 0);
+              const iTotal = iP + iC + iF;
+              return html`
+                <button
+                  key=${item.instanceId}
+                  type="button"
+                  onClick=${() => {
+                    triggerHaptic('light');
+                    setShowDetails(item);
+                  }}
+                  className="w-full px-3.5 py-3 flex items-center gap-3 text-left active:bg-white/[0.05] transition-colors tabular-nums"
+                >
+                  <span className="text-2xl shrink-0 leading-none">${item.emoji || '🍽️'}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-white truncate leading-snug">${item.name}</div>
+                    <div className="text-[11px] text-slate-400 truncate mt-0.5">${formatFoodAmountDisplay(item)}</div>
+                  </div>
+                  <div className="shrink-0 flex flex-col items-end">
+                    <div className="text-sm font-semibold text-brand-400 leading-tight">${Math.round(item.calories)} <span className="text-[10px] font-medium text-brand-400/75">kcal</span></div>
+                    <div className="text-[10px] font-medium flex items-center gap-1 mt-0.5 whitespace-nowrap">
+                      <span className="text-fuchsia-400/90">P${Math.round(iP)}</span>
+                      <span className="text-blue-400/90">K${Math.round(iC)}</span>
+                      <span className="text-amber-400/90">F${Math.round(iF)}</span>
+                    </div>
+                    ${iTotal > 0 && html`
+                      <div className="mt-1 flex h-1 w-16 overflow-hidden rounded-full bg-slate-800/80">
+                        ${iP > 0 && html`<div style=${{ flex: iP }} className="bg-fuchsia-400 h-full"/>`}
+                        ${iC > 0 && html`<div style=${{ flex: iC }} className="bg-blue-400 h-full"/>`}
+                        ${iF > 0 && html`<div style=${{ flex: iF }} className="bg-amber-400 h-full"/>`}
+                      </div>
+                    `}
+                  </div>
+                </button>
+              `;
+            })}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+})()}
+
 ${showMenuModal && (() => {
   const effTarget = (Number(user.target) || 2000) + (totals.burnedKcal || 0);
   const remKcal = Math.max(0, Math.round(effTarget - totals.kcal));
@@ -7025,7 +7137,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.8').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.9').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
