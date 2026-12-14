@@ -2069,7 +2069,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.2';
+  const CURRENT_APP_VERSION = 'v8.3';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -6137,7 +6137,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.2</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.3</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6407,15 +6407,25 @@ ${showAiCoach && html`
                 `;
               })}
             </div>
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <div className="min-w-0 space-y-1.5 text-center">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Von</label>
-                <input type="date" value=${aiCoachStart} onChange=${e => setAiCoachStart(e.target.value)} className="min-w-0 w-full py-2.5 px-2 bg-slate-900 border border-white/15 rounded-2xl text-white outline-none text-xs font-semibold text-center shadow-inner focus:ring-2 focus:ring-brand-500/50 block tabular-nums"/>
-              </div>
-              <div className="min-w-0 space-y-1.5 text-center">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Bis</label>
-                <input type="date" value=${aiCoachEnd} onChange=${e => setAiCoachEnd(e.target.value)} className="min-w-0 w-full py-2.5 px-2 bg-slate-900 border border-white/15 rounded-2xl text-white outline-none text-xs font-semibold text-center shadow-inner focus:ring-2 focus:ring-brand-500/50 block tabular-nums"/>
-              </div>
+            <div className="apple-settings-group divide-y divide-white/[0.06]">
+              <label className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer">
+                <span className="text-sm font-medium text-slate-300">Von</span>
+                <input
+                  type="date"
+                  value=${aiCoachStart}
+                  onChange=${e => setAiCoachStart(e.target.value)}
+                  className="bg-slate-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-brand-400/60 tabular-nums max-w-[165px]"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer">
+                <span className="text-sm font-medium text-slate-300">Bis</span>
+                <input
+                  type="date"
+                  value=${aiCoachEnd}
+                  onChange=${e => setAiCoachEnd(e.target.value)}
+                  className="bg-slate-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-brand-400/60 tabular-nums max-w-[165px]"
+                />
+              </label>
             </div>
             <button onClick=${runAiCoach} className="w-full py-4 apple-btn-primary text-slate-950 rounded-2xl font-bold text-sm tracking-tight flex items-center justify-center gap-2 active:scale-[0.98] transition-all">Analyse starten</button>
           </div>
@@ -6986,7 +6996,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.2').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.3').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
