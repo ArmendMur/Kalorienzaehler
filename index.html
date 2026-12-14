@@ -1707,9 +1707,9 @@ const MacroBar = ({
   const excessPercent = isExceeded ? Math.min(rawPercent - 100, 100) : 0;
   const textColorClass = color ? color.replace('bg-', 'text-') : 'text-white';
   const remaining = Math.round(safeTarget - value);
-  return html`<div className="space-y-1.5"><div className="flex justify-between items-center"><span className="inline-flex items-center gap-2 text-xs font-medium text-slate-200"><span className=${`w-2 h-2 rounded-full shrink-0 ${color}`} aria-hidden="true"/><span>${label}</span></span><span className=${`text-xs font-semibold tabular-nums ${isExceeded ? 'text-rose-400' : 'text-white'}`}>${showRemaining
-    ? html`<span className=${isExceeded ? 'text-rose-400' : textColorClass}>${remaining < 0 ? `${Math.abs(remaining)}g drüber` : `noch ${remaining}g`}</span>`
-    : html`<span className=${isExceeded ? 'text-rose-400' : textColorClass}>${Math.round(value)}g</span> <span className="font-normal text-slate-400">/ ${target}g</span>`}</span></div><div className="h-1.5 w-full bg-slate-800/70 rounded-full overflow-hidden relative"><div className=${`h-full ${color} rounded-full transition-all duration-700 ease-out absolute top-0 left-0`} style=${{
+  return html`<div className="space-y-1.5"><div className="flex justify-between items-center"><span className="inline-flex items-center gap-2 text-xs font-medium text-slate-200"><span className=${`w-2 h-2 rounded-full shrink-0 ${color}`} aria-hidden="true"/><span>${label}</span></span><span className=${`text-xs font-semibold tabular-nums ${isExceeded ? 'text-rose-400' : textColorClass}`}>${showRemaining
+    ? (remaining < 0 ? `${Math.abs(remaining)}g drüber` : `noch ${remaining}g`)
+    : html`${Math.round(value)}g <span className=${isExceeded ? 'font-semibold' : 'font-normal opacity-75'}>/ ${target}g</span>`}</span></div><div className="h-1.5 w-full bg-slate-800/70 rounded-full overflow-hidden relative"><div className=${`h-full ${color} rounded-full transition-all duration-700 ease-out absolute top-0 left-0`} style=${{
     width: `${mainPercent}%`
   }}/>${isExceeded && html`<div className="h-full bg-rose-500 rounded-full transition-all duration-700 ease-out absolute top-0 left-0" style=${{
     width: `${excessPercent}%`
@@ -2070,7 +2070,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v7.0';
+  const CURRENT_APP_VERSION = 'v7.1';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5002,8 +5002,8 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
   const sugarRem = Math.round(sugarLimit - totals.s);
   return html`
     <div className="py-3"><${MacroBar} label="Protein" value=${totals.p} target=${user.targetP} color="bg-fuchsia-400" showRemaining=${showRemainingMacros}/></div>
-    <div className="py-3 space-y-2"><${MacroBar} label="Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? 'Zucker drüber' : 'Zucker übrig') : `Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-400" : "text-slate-300"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div>
-    <div className="pt-3 pb-1 space-y-2"><${MacroBar} label="Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="grid grid-cols-2 gap-4"><${SubMacroRow} label="gesättigt" value=${totals.sf} color="text-amber-400/90"/><${SubMacroRow} label="ungesättigt" value=${totals.uf} color="text-slate-300"/></div></div>
+    <div className="py-3 space-y-2"><${MacroBar} label="Kohlenhydrate" value=${totals.c} target=${user.targetC} color="bg-blue-400" showRemaining=${showRemainingMacros}/><${SubMacroRow} label=${showRemainingMacros ? (sugarRem < 0 ? 'Zucker drüber' : 'Zucker übrig') : `Zucker (max ${sugarLimit}g)`} value=${showRemainingMacros ? Math.abs(sugarRem) : totals.s} color=${sugarExceeded ? "text-rose-400" : "text-blue-400"} valueSuffix=${sugarExceeded ? "⚠️" : null} animate=${sugarExceeded}/></div>
+    <div className="pt-3 pb-1 space-y-2"><${MacroBar} label="Fett" value=${totals.f} target=${user.targetF} color="bg-amber-400" showRemaining=${showRemainingMacros}/><div className="grid grid-cols-2 gap-4"><${SubMacroRow} label="gesättigt" value=${totals.sf} color="text-amber-500"/><${SubMacroRow} label="ungesättigt" value=${totals.uf} color="text-amber-200"/></div></div>
   `;
 })()}</div></div>
 <div className="space-y-3.5">
@@ -6110,7 +6110,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.0</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v7.1</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6955,7 +6955,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=7.0').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=7.1').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
