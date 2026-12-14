@@ -1083,16 +1083,20 @@ let _audioSessionInitialized = false;
 let _voiceAudioLocked = false;
 let _voiceRestoreTimer = null;
 
-const resetAudioContext = async () => {
+const suspendAudioContext = () => {
+  const ctx = window._hapticCtx;
+  if (ctx && ctx.state === 'running') {
+    try { ctx.suspend().catch(() => {}); } catch(e) {}
+  }
+};
+
+const discardAudioContext = () => {
   const ctx = window._hapticCtx;
   window._hapticCtx = null;
   window._audioBufferUnlocked = false;
-  if (ctx) {
-    try {
-      if (ctx.state !== 'closed') {
-        await ctx.close();
-      }
-    } catch(e) {}
+  if (ctx && ctx.state !== 'closed') {
+    // Fire-and-forget: ctx.close() darf auf iOS Safari niemals awaited werden (kann hängen).
+    try { ctx.close().catch(() => {}); } catch(e) {}
   }
 };
 
@@ -1123,8 +1127,9 @@ const getAudioContext = () => {
     const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtxClass) return null;
     if (window._hapticCtx && (window._hapticCtx.state === 'closed' || window._hapticCtx.state === 'interrupted')) {
-      try { window._hapticCtx.close(); } catch(e) {}
+      try { window._hapticCtx.close().catch(() => {}); } catch(e) {}
       window._hapticCtx = null;
+      window._audioBufferUnlocked = false;
     }
     if (!window._hapticCtx) {
       window._hapticCtx = new AudioCtxClass();
@@ -1158,6 +1163,19 @@ const unlockAudio = () => {
 
 if (typeof window !== 'undefined') {
   initAudioSession();
+  if ('audioSession' in navigator && typeof navigator.audioSession.addEventListener === 'function') {
+    try {
+      navigator.audioSession.addEventListener('statechange', () => {
+        if (_voiceAudioLocked) return;
+        const state = navigator.audioSession.state;
+        if (state === 'interrupted') {
+          suspendAudioContext();
+        } else if (state === 'active' && window._hapticCtx && window._hapticCtx.state === 'suspended') {
+          window._hapticCtx.resume().catch(() => {});
+        }
+      });
+    } catch(e) {}
+  }
   const handleGestureWake = () => {
     if (_voiceAudioLocked) return;
     const ctx = window._hapticCtx;
@@ -1165,8 +1183,11 @@ if (typeof window !== 'undefined') {
       unlockAudio();
     }
   };
+  // iOS Safari akzeptiert zum Entsperren neuer/reaktivierter AudioContexts zuverlässig touchend & click.
   window.addEventListener('touchstart', handleGestureWake, { capture: true, passive: true });
+  window.addEventListener('touchend', handleGestureWake, { capture: true, passive: true });
   window.addEventListener('pointerdown', handleGestureWake, { capture: true, passive: true });
+  window.addEventListener('click', handleGestureWake, { capture: true, passive: true });
 
   const handleForegroundResume = () => {
     if (_voiceAudioLocked) return;
@@ -1193,13 +1214,14 @@ const triggerHaptic = (type = 'light') => {
   }
   if (_voiceAudioLocked) return;
   try {
+    initAudioSession();
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const scheduleSound = () => {
       if (_voiceAudioLocked || ctx.state === 'closed') return;
       try {
-        const now = ctx.currentTime + 0.004;
+        const now = ctx.currentTime + 0.005;
         if (type === 'success') {
           const osc1 = ctx.createOscillator();
           const gain1 = ctx.createGain();
@@ -1257,10 +1279,10 @@ const triggerHaptic = (type = 'light') => {
 
     if (ctx.state !== 'running') {
       const p = ctx.resume();
-      if (ctx.currentTime > 0) {
-        scheduleSound();
-      } else if (p && typeof p.then === 'function') {
+      if (p && typeof p.then === 'function') {
         p.then(scheduleSound).catch(() => {});
+      } else {
+        scheduleSound();
       }
     } else {
       scheduleSound();
@@ -2103,7 +2125,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.11';
+  const CURRENT_APP_VERSION = 'v8.12';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -2495,25 +2517,29 @@ STRIKTE REGELN:
     setVoiceMode(resolvedMode);
     if (_voiceRestoreTimer) { clearTimeout(_voiceRestoreTimer); _voiceRestoreTimer = null; }
     const restoreAmbientSession = () => {
-      resetAudioContext();
+      discardAudioContext();
       if (_voiceRestoreTimer) clearTimeout(_voiceRestoreTimer);
       // Kurz warten bis iOS CoreAudio die Mikrofon-Route sauber freigegeben hat,
-      // bevor audioSession auf 'ambient' zurückwechselt (verhindert Tick-Tick-Bug).
+      // dann über 'auto' -> 'ambient' sauber aus 'play-and-record' herauswechseln.
       _voiceRestoreTimer = setTimeout(() => {
         _voiceRestoreTimer = null;
         try {
-          if ('audioSession' in navigator) navigator.audioSession.type = 'ambient';
+          if ('audioSession' in navigator) {
+            navigator.audioSession.type = 'auto';
+            navigator.audioSession.type = 'ambient';
+          }
         } catch (err) {}
-        _audioSessionInitialized = true;
+        _audioSessionInitialized = false;
+        window._audioBufferUnlocked = false;
         _voiceAudioLocked = false;
-      }, 180);
+      }, 150);
     };
     let stream = null;
     try {
-      // Bestehenden WebAudio-Kontext VOR dem Wechsel auf 'play-and-record' schließen,
-      // sonst bleibt iOS CoreAudio nach der Aufnahme oft in einem Tick-Loop hängen.
+      // Bestehenden WebAudio-Kontext VOR dem Wechsel auf 'play-and-record' synchron pausieren
+      // (NICHT await close(), da close() auf iOS Safari hängen oder die User-Gesture brechen kann).
       _voiceAudioLocked = true;
-      await resetAudioContext();
+      suspendAudioContext();
       // iOS Safari blockiert Mikrofonaufnahmen, wenn audioSession auf 'ambient' steht!
       try {
         if ('audioSession' in navigator) navigator.audioSession.type = 'play-and-record';
@@ -6197,7 +6223,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.11</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.12</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -7197,7 +7223,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.11').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.12').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
