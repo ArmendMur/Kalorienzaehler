@@ -2069,7 +2069,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.4';
+  const CURRENT_APP_VERSION = 'v8.5';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -5079,9 +5079,13 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
           const groupItems = foodItems.filter(i => normalizeMealType(i.mealType, i.timestamp) === group.id);
           if (groupItems.length === 0) return null;
           const gKcal = Math.round(groupItems.reduce((s, i) => s + (Number(i.calories) || 0), 0));
-          const gP = Math.round(groupItems.reduce((s, i) => s + (Number(i.protein) || 0), 0));
-          const gC = Math.round(groupItems.reduce((s, i) => s + (Number(i.carbs) || 0), 0));
-          const gF = Math.round(groupItems.reduce((s, i) => s + (Number(i.fat) || 0), 0));
+          const rawP = groupItems.reduce((s, i) => s + Math.max(0, Number(i.protein) || 0), 0);
+          const rawC = groupItems.reduce((s, i) => s + Math.max(0, Number(i.carbs) || 0), 0);
+          const rawF = groupItems.reduce((s, i) => s + Math.max(0, Number(i.fat) || 0), 0);
+          const gP = Math.round(rawP);
+          const gC = Math.round(rawC);
+          const gF = Math.round(rawF);
+          const gTotalMacro = rawP + rawC + rawF;
           return html`
             <div key=${group.id} className="space-y-2">
               <div className="flex items-end justify-between gap-3 px-3 pt-1 tabular-nums">
@@ -5094,6 +5098,13 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
                     <span className="text-slate-600">·</span>
                     <span className="text-amber-400/90">F ${gF}g</span>
                   </div>
+                  ${gTotalMacro > 0 && html`
+                    <div className="mt-1.5 flex h-1 w-[84px] min-w-[84px] max-w-[84px] overflow-hidden rounded-full bg-slate-800/80" title="Verhältnis: P / K / F">
+                      ${rawP > 0 && html`<div style=${{ flex: rawP }} className="bg-fuchsia-400 h-full"/>`}
+                      ${rawC > 0 && html`<div style=${{ flex: rawC }} className="bg-blue-400 h-full"/>`}
+                      ${rawF > 0 && html`<div style=${{ flex: rawF }} className="bg-amber-400 h-full"/>`}
+                    </div>
+                  `}
                 </div>
                 <div className="shrink-0 text-sm font-semibold text-brand-400 whitespace-nowrap leading-tight pb-0.5">
                   ${gKcal} <span className="text-[11px] font-medium text-brand-400/75">kcal</span>
@@ -6138,7 +6149,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.4</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.5</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6997,7 +7008,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.4').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.5').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
