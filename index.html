@@ -1026,12 +1026,16 @@ const encodeAudioBlobToWavBase64 = async (blob) => {
     return btoa(binary);
   };
   try {
-    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtxClass) {
+    const OfflineCtxClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (OfflineCtxClass) {
       const arr = await blob.arrayBuffer();
-      const tmpCtx = new AudioCtxClass();
-      const audioBuf = await tmpCtx.decodeAudioData(arr.slice(0));
-      tmpCtx.close().catch(() => {});
+      const offlineCtx = new OfflineCtxClass(1, 1, 16000);
+      const audioBuf = await new Promise((resolve, reject) => {
+        const maybePromise = offlineCtx.decodeAudioData(arr.slice(0), resolve, reject);
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(resolve, reject);
+        }
+      });
       const targetRate = 16000;
       const srcData = audioBuf.getChannelData(0);
       const ratio = audioBuf.sampleRate / targetRate;
@@ -1076,7 +1080,24 @@ const encodeAudioBlobToWavBase64 = async (blob) => {
 // --- AUDIO & HAPTIC SUBSYSTEM (Zuverlässige UI-Sounds auf iOS & Desktop ohne Dynamic Island) ---
 
 let _audioSessionInitialized = false;
+let _voiceAudioLocked = false;
+let _voiceRestoreTimer = null;
+
+const resetAudioContext = async () => {
+  const ctx = window._hapticCtx;
+  window._hapticCtx = null;
+  window._audioBufferUnlocked = false;
+  if (ctx) {
+    try {
+      if (ctx.state !== 'closed') {
+        await ctx.close();
+      }
+    } catch(e) {}
+  }
+};
+
 const initAudioSession = (force = false) => {
+  if (_voiceAudioLocked) return;
   if (_audioSessionInitialized && !force) return;
   if (typeof navigator !== 'undefined') {
     if ('audioSession' in navigator) {
@@ -1097,6 +1118,7 @@ const initAudioSession = (force = false) => {
 };
 
 const getAudioContext = () => {
+  if (_voiceAudioLocked) return null;
   try {
     const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtxClass) return null;
@@ -1114,6 +1136,7 @@ const getAudioContext = () => {
 };
 
 const unlockAudio = () => {
+  if (_voiceAudioLocked) return;
   initAudioSession();
   try {
     const ctx = getAudioContext();
@@ -1126,6 +1149,7 @@ const unlockAudio = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(ctx.destination);
+      source.onended = () => { try { source.disconnect(); } catch(e) {} };
       source.start(0);
       window._audioBufferUnlocked = true;
     }
@@ -1135,6 +1159,7 @@ const unlockAudio = () => {
 if (typeof window !== 'undefined') {
   initAudioSession();
   const handleGestureWake = () => {
+    if (_voiceAudioLocked) return;
     const ctx = window._hapticCtx;
     if (!ctx || ctx.state !== 'running' || !window._audioBufferUnlocked) {
       unlockAudio();
@@ -1144,6 +1169,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', handleGestureWake, { capture: true, passive: true });
 
   const handleForegroundResume = () => {
+    if (_voiceAudioLocked) return;
     initAudioSession(true);
     window._audioBufferUnlocked = false;
     const ctx = getAudioContext();
@@ -1165,11 +1191,13 @@ const triggerHaptic = (type = 'light') => {
       else navigator.vibrate(12);
     } catch(e) {}
   }
+  if (_voiceAudioLocked) return;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const scheduleSound = () => {
+      if (_voiceAudioLocked || ctx.state === 'closed') return;
       try {
         const now = ctx.currentTime + 0.004;
         if (type === 'success') {
@@ -1181,6 +1209,7 @@ const triggerHaptic = (type = 'light') => {
           gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
           osc1.connect(gain1);
           gain1.connect(ctx.destination);
+          osc1.onended = () => { try { osc1.disconnect(); gain1.disconnect(); } catch(e) {} };
           osc1.start(now);
           osc1.stop(now + 0.16);
 
@@ -1193,6 +1222,7 @@ const triggerHaptic = (type = 'light') => {
           gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
           osc2.connect(gain2);
           gain2.connect(ctx.destination);
+          osc2.onended = () => { try { osc2.disconnect(); gain2.disconnect(); } catch(e) {} };
           osc2.start(now + 0.06);
           osc2.stop(now + 0.28);
         } else if (type === 'delete') {
@@ -1205,6 +1235,7 @@ const triggerHaptic = (type = 'light') => {
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e) {} };
           osc.start(now);
           osc.stop(now + 0.06);
         } else {
@@ -1217,6 +1248,7 @@ const triggerHaptic = (type = 'light') => {
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e) {} };
           osc.start(now);
           osc.stop(now + 0.038);
         }
@@ -2054,6 +2086,7 @@ function App() {
   const voiceTimerRef = useRef(null);
   const voiceCanceledRef = useRef(false);
   const voiceTargetRef = useRef('track');
+  const voiceStartingRef = useRef(false);
 
   const [showMealIdeasModal, setShowMealIdeasModal] = useState(false);
   const [mealIdeas, setMealIdeas] = useState([]);
@@ -2070,7 +2103,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.10';
+  const CURRENT_APP_VERSION = 'v8.11';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -2432,7 +2465,6 @@ STRIKTE REGELN:
   }, [user, showNotice]);
 
   const stopVoiceRecording = useCallback(() => {
-    triggerHaptic('light');
     voiceCanceledRef.current = false;
     if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -2442,7 +2474,6 @@ STRIKTE REGELN:
   }, []);
 
   const cancelVoiceRecording = useCallback(() => {
-    triggerHaptic('light');
     voiceCanceledRef.current = true;
     if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -2453,20 +2484,36 @@ STRIKTE REGELN:
   }, []);
 
   const startVoiceRecording = useCallback(async (mode = 'track') => {
+    if (voiceStartingRef.current || (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording')) return;
     const resolvedMode = typeof mode === 'string' ? mode : 'track';
     if (!ensureApiKey()) return;
     if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
       return showNotice('Sprachaufnahme wird von diesem Browser leider nicht unterstützt.', 'info');
     }
+    voiceStartingRef.current = true;
     voiceTargetRef.current = resolvedMode;
     setVoiceMode(resolvedMode);
+    if (_voiceRestoreTimer) { clearTimeout(_voiceRestoreTimer); _voiceRestoreTimer = null; }
     const restoreAmbientSession = () => {
-      try {
-        if ('audioSession' in navigator) navigator.audioSession.type = 'ambient';
-      } catch (err) {}
+      resetAudioContext();
+      if (_voiceRestoreTimer) clearTimeout(_voiceRestoreTimer);
+      // Kurz warten bis iOS CoreAudio die Mikrofon-Route sauber freigegeben hat,
+      // bevor audioSession auf 'ambient' zurückwechselt (verhindert Tick-Tick-Bug).
+      _voiceRestoreTimer = setTimeout(() => {
+        _voiceRestoreTimer = null;
+        try {
+          if ('audioSession' in navigator) navigator.audioSession.type = 'ambient';
+        } catch (err) {}
+        _audioSessionInitialized = true;
+        _voiceAudioLocked = false;
+      }, 180);
     };
     let stream = null;
     try {
+      // Bestehenden WebAudio-Kontext VOR dem Wechsel auf 'play-and-record' schließen,
+      // sonst bleibt iOS CoreAudio nach der Aufnahme oft in einem Tick-Loop hängen.
+      _voiceAudioLocked = true;
+      await resetAudioContext();
       // iOS Safari blockiert Mikrofonaufnahmen, wenn audioSession auf 'ambient' steht!
       try {
         if ('audioSession' in navigator) navigator.audioSession.type = 'play-and-record';
@@ -2484,14 +2531,26 @@ STRIKTE REGELN:
       }
       voiceChunksRef.current = [];
       voiceCanceledRef.current = false;
+      let cleanedUp = false;
+      const cleanupMic = () => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        voiceStartingRef.current = false;
+        try { stream.getTracks().forEach(t => t.stop()); } catch (err) {}
+        if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
+        mediaRecorderRef.current = null;
+        setIsRecordingVoice(false);
+        restoreAmbientSession();
+      };
       rec.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) voiceChunksRef.current.push(ev.data);
       };
+      rec.onerror = () => {
+        cleanupMic();
+        showNotice('Sprachaufnahme wurde unterbrochen.', 'error');
+      };
       rec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        restoreAmbientSession();
-        if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
-        setIsRecordingVoice(false);
+        cleanupMic();
         const wasCanceled = voiceCanceledRef.current;
         const chunks = voiceChunksRef.current;
         voiceChunksRef.current = [];
@@ -2506,9 +2565,10 @@ STRIKTE REGELN:
       };
       mediaRecorderRef.current = rec;
       rec.start();
-      triggerHaptic('light');
+      voiceStartingRef.current = false;
       setVoiceSeconds(0);
       setIsRecordingVoice(true);
+      if (voiceTimerRef.current) { clearInterval(voiceTimerRef.current); voiceTimerRef.current = null; }
       voiceTimerRef.current = setInterval(() => {
         setVoiceSeconds(prev => {
           if (prev >= 59) {
@@ -2519,6 +2579,7 @@ STRIKTE REGELN:
         });
       }, 1000);
     } catch (e) {
+      voiceStartingRef.current = false;
       if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (err) {} }
       restoreAmbientSession();
       const errName = e?.name || '';
@@ -6136,7 +6197,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.10</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.11</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -7136,7 +7197,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.10').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.11').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));

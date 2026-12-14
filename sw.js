@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kalorien-zaehler-v8.10';
+const CACHE_NAME = 'kalorien-zaehler-v8.11';
 const STATIC_ASSETS = [
   './',
   './index.html',
