@@ -281,6 +281,7 @@ const ScaleIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.si
 const SendIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 18} height=${p.size || 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`;
 const MenuIcon = p => html`<${Icon} d="M4 7h16M4 12h16M4 17h16" ...${p}/>`;
 const ChevronRightIcon = p => html`<${Icon} d="m9 18 6-6-6-6" ...${p}/>`;
+const SlidersIcon = p => html`<svg xmlns="http://www.w3.org/2000/svg" width=${p.size || 20} height=${p.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className=${p.className}><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>`;
 
 // --- HELPERS ---
 const generateId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);
@@ -2068,7 +2069,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.1';
+  const CURRENT_APP_VERSION = 'v8.2';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -4909,27 +4910,47 @@ Antworte direkt als Coach auf die letzte Frage des Nutzers:`;
         setDayExitDir(null);
         didDaySwipeRef.current = false;
       }}
-    ><div className="flex justify-between items-center mb-4 mt-2"><div><h1 className="text-2xl font-bold tracking-tight text-white">Kalorien-Zähler</h1><div className="flex items-center gap-1 mt-1 -ml-2">
-  <button type="button" aria-label="Vorheriger Tag" onClick=${() => navigateDay(-1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowLeftIcon} size=${16}/></button>
-  <button key=${selectedDate} type="button" onClick=${() => {
-    triggerHaptic('light');
-    const curD = parseLocalDate(selectedDate);
-    setCalendarMonth(curD.getMonth());
-    setCalendarYear(curD.getFullYear());
-    setShowCalendarModal(true);
-  }} className="animate-date-pill text-[11px] font-bold text-brand-300 tracking-wide min-w-[74px] text-center bg-brand-500/12 border border-brand-400/20 px-3.5 py-1.5 rounded-full hover:bg-brand-500/20 active:scale-95 transition-all tabular-nums">
-    ${selectedDate === getLocalToday() ? 'Heute, ' : ''}${parseLocalDate(selectedDate).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' })}
-  </button>
-  <button type="button" aria-label="Nächster Tag" onClick=${() => navigateDay(1)} className="p-2.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation"><${ArrowRightIcon} size=${16}/></button>
-  ${selectedDate !== getLocalToday() && html`
-    <button type="button" onClick=${() => {
-      triggerHaptic('light');
+    >${(() => {
       const todayStr = getLocalToday();
-      setDayTransition({ key: Date.now(), dir: selectedDate < todayStr ? 'next' : 'prev' });
-      setSelectedDate(todayStr);
-    }} className="ml-0.5 text-[10px] font-bold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all">Heute</button>
-  `}
-</div></div><button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(true); }} aria-label="Menü öffnen" title="Menü" className="p-2.5 glass-card rounded-[0.875rem] border border-white/10 active:scale-90 transition-all text-brand-400"><${MenuIcon} size=${20}/></button></div>
+      const yesterdayStr = addDaysToDateStr(todayStr, -1);
+      const tomorrowStr = addDaysToDateStr(todayStr, 1);
+      const parsedD = parseLocalDate(selectedDate);
+      const mainTitle = selectedDate === todayStr ? 'Heute'
+        : selectedDate === yesterdayStr ? 'Gestern'
+        : selectedDate === tomorrowStr ? 'Morgen'
+        : parsedD.toLocaleDateString('de-DE', { day: '2-digit', month: 'short' });
+      const subTitle = parsedD.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'short' });
+      return html`
+        <div className="flex items-center justify-between gap-2 mb-4 mt-1">
+          <div className="flex items-center gap-1 min-w-0 -ml-2">
+            <button type="button" aria-label="Vorheriger Tag" onClick=${() => navigateDay(-1)} className="p-2 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation shrink-0"><${ArrowLeftIcon} size=${16}/></button>
+            <button
+              key=${selectedDate}
+              type="button"
+              onClick=${() => {
+                triggerHaptic('light');
+                setCalendarMonth(parsedD.getMonth());
+                setCalendarYear(parsedD.getFullYear());
+                setShowCalendarModal(true);
+              }}
+              className="animate-date-pill text-left px-1.5 py-0.5 rounded-xl active:opacity-75 transition-opacity min-w-0"
+            >
+              <h1 className="text-2xl font-bold tracking-tight text-white leading-tight truncate">${mainTitle}</h1>
+              <div className="text-xs font-medium text-brand-400 leading-tight mt-0.5 truncate tabular-nums">${subTitle}</div>
+            </button>
+            <button type="button" aria-label="Nächster Tag" onClick=${() => navigateDay(1)} className="p-2 text-slate-400 hover:text-white hover:bg-white/5 rounded-full active:scale-90 transition-all touch-manipulation shrink-0"><${ArrowRightIcon} size=${16}/></button>
+            ${selectedDate !== todayStr && html`
+              <button type="button" onClick=${() => {
+                triggerHaptic('light');
+                setDayTransition({ key: Date.now(), dir: selectedDate < todayStr ? 'next' : 'prev' });
+                setSelectedDate(todayStr);
+              }} className="ml-0.5 text-[11px] font-semibold text-slate-300 bg-slate-800/80 border border-white/10 px-2.5 py-1 rounded-full hover:text-white active:scale-95 transition-all shrink-0">Heute</button>
+            `}
+          </div>
+          <button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(true); }} aria-label="Menü öffnen" title="Menü" className="p-2.5 glass-card rounded-[0.875rem] border border-white/10 active:scale-90 transition-all text-brand-400 shrink-0"><${MenuIcon} size=${20}/></button>
+        </div>
+      `;
+    })()}
 <div className="relative">
   ${Math.abs(dayDragX) > 12 && !dayExitDir && (() => {
     const isPrev = dayDragX > 0;
@@ -6116,7 +6137,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.1</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.2</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -6645,27 +6666,30 @@ ${showMenuModal && (() => {
   const remP = Math.max(0, Math.round((Number(user.targetP) || 150) - totals.p));
   const weightSub = latestWeightEntry
     ? `${String(latestWeightEntry.weight).replace('.', ',')} kg · 7T-Ø ${String(latestWeightEntry.trend).replace('.', ',')} kg`
-    : 'Gewicht & Langzeit-Trend tracken';
+    : 'Verlauf & 7-Tage-Trend';
   const menuItems = [
     {
       id: 'weight',
-      icon: html`<${ScaleIcon} size=${20} className="text-brand-400"/>`,
+      badge: 'bg-emerald-500/15 text-emerald-400',
+      icon: html`<${ScaleIcon} size=${19}/>`,
       title: 'Gewicht & Trend',
       sub: weightSub,
       onClick: () => { setShowMenuModal(false); openWeightModal(); }
     },
     {
       id: 'coach',
-      icon: html`<${SparklesIcon} size=${20} className="text-brand-400"/>`,
+      badge: 'bg-brand-500/15 text-brand-400',
+      icon: html`<${SparklesIcon} size=${19}/>`,
       title: 'KI-Ernährungs-Coach',
-      sub: 'Auswertung & Rückfragen zu deinem Tagebuch',
+      sub: 'Auswertung & Rückfragen',
       onClick: () => { triggerHaptic('light'); setShowMenuModal(false); setShowAiCoach(true); }
     },
     {
       id: 'ideas',
-      icon: html`<span className="text-lg leading-none">🧊</span>`,
+      badge: 'bg-amber-500/15 text-amber-400',
+      icon: html`<${UtensilsIcon} size=${19}/>`,
       title: 'Was soll ich noch essen?',
-      sub: `Noch ${remKcal} kcal & ${remP}g Protein offen`,
+      sub: `Noch ${remKcal} kcal · ${remP}g Protein offen`,
       onClick: () => {
         triggerHaptic('light');
         setShowMenuModal(false);
@@ -6677,36 +6701,37 @@ ${showMenuModal && (() => {
     },
     {
       id: 'profile',
-      icon: html`<${UserIcon} size=${20} className="text-brand-400"/>`,
+      badge: 'bg-sky-500/15 text-sky-400',
+      icon: html`<${SlidersIcon} size=${19}/>`,
       title: 'Ziele & Profil',
-      sub: 'Tagesziele, API Key, Backup & Updates',
+      sub: 'Tagesziele, API-Key & Backup',
       onClick: () => { triggerHaptic('light'); setShowMenuModal(false); setView('profile'); }
     }
   ];
   return html`
-    <div className="fixed inset-0 bg-slate-950/90 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${() => { triggerHaptic('light'); setShowMenuModal(false); }}/>
-    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[1.75rem] px-6 pt-3.5 space-y-4 animate-apple-sheet overscroll-contain">
+    <div className="fixed inset-0 bg-slate-950/85 z-[420] backdrop-blur-xl animate-in fade-in duration-200" onClick=${() => { triggerHaptic('light'); setShowMenuModal(false); }}/>
+    <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-[430] apple-sheet rounded-[1.75rem] px-5 pt-3.5 space-y-2 animate-apple-sheet overscroll-contain">
       <${SheetGrabber} onClose=${() => { triggerHaptic('light'); setShowMenuModal(false); }}/>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between px-1 pb-1">
         <h3 className="text-lg font-bold tracking-tight text-white">Menü</h3>
-        <button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(false); }} className="p-2 bg-slate-800/90 rounded-full active:opacity-80 text-white"><${XIcon} size=${18}/></button>
+        <button type="button" onClick=${() => { triggerHaptic('light'); setShowMenuModal(false); }} className="p-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full active:scale-90 transition-all text-slate-300"><${XIcon} size=${16}/></button>
       </div>
-      <div className="space-y-2.5">
+      <div className="divide-y divide-white/[0.06]">
         ${menuItems.map(item => html`
           <button
             key=${item.id}
             type="button"
             onClick=${item.onClick}
-            className="w-full p-3.5 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-white/8 flex items-center gap-3.5 text-left active:scale-[0.98] transition-all"
+            className="w-full py-3.5 px-1.5 flex items-center gap-3.5 text-left rounded-xl active:bg-white/[0.05] transition-colors"
           >
-            <div className="w-11 h-11 rounded-2xl bg-brand-500/12 border border-brand-400/20 flex items-center justify-center shrink-0">
+            <div className=${`w-10 h-10 rounded-[0.875rem] flex items-center justify-center shrink-0 ${item.badge}`}>
               ${item.icon}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-bold text-white leading-snug">${item.title}</div>
-              <div className="text-[11px] text-slate-400 truncate mt-0.5 tabular-nums">${item.sub}</div>
+              <div className="text-[15px] font-semibold text-white leading-snug">${item.title}</div>
+              <div className="text-xs text-slate-400 truncate mt-0.5 tabular-nums">${item.sub}</div>
             </div>
-            <${ChevronRightIcon} size=${18} className="text-slate-500 shrink-0"/>
+            <${ChevronRightIcon} size=${17} className="text-slate-600 shrink-0"/>
           </button>
         `)}
       </div>
@@ -6961,7 +6986,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.1').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.2').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
