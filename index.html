@@ -336,9 +336,9 @@ const extractFirstEmoji = (str, fallback = '🍽️') => {
   return [...trimmed][0] || fallback;
 };
 
-// --- GEMINI API (Smart-Routing: 3.5 Flash-Lite für Blitz-Aufgaben, 4 Hydrogen für Fotos/Coach/Ziele + Structured Outputs) ---
+// --- GEMINI API (Smart-Routing: 3.5 Flash-Lite für Blitz-Aufgaben, Gemini Helium für Fotos/Sprache/Text-Gerichte/Coach/Ziele + Structured Outputs) ---
 const GEMINI_MODEL_FAST = 'gemini-3.5-flash-lite';
-const GEMINI_MODEL_SMART = 'gemini-4-hydrogen';
+const GEMINI_MODEL_SMART = 'gemini-helium';
 
 const GEMINI_SCHEMAS = {
   food: {
@@ -2125,7 +2125,7 @@ function App() {
   const [emojiPickerConfig, setEmojiPickerConfig] = useState(null);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [isAddingIngredient, setIsAddingIngredient] = useState(false);
-  const CURRENT_APP_VERSION = 'v8.12';
+  const CURRENT_APP_VERSION = 'v8.13';
   const [updateBanner, setUpdateBanner] = useState({ visible: false, progress: 0, text: 'Neues Update verfügbar...' });
   const lastUpdateCheckRef = useRef(0);
 
@@ -3727,11 +3727,10 @@ Antworte AUSSCHLIESSLICH mit einem einzigen, validen JSON-Objekt im folgenden Fo
         }
       });
       const textContent = await callGemini(user.geminiApiKey, {
-        model: img ? GEMINI_MODEL_SMART : GEMINI_MODEL_FAST,
+        model: GEMINI_MODEL_SMART,
         contents,
         responseSchema: GEMINI_SCHEMAS.food,
-        thinkingLevel: img ? 'LOW' : undefined,
-        generationConfig: img ? undefined : { temperature: 0.2 }
+        thinkingLevel: img ? 'LOW' : 'MINIMAL'
       });
       
       // Robustes Parsing: Falls Gemini z.B. Zahlen als Strings liefert, wandeln wir sie unten um
@@ -6122,7 +6121,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
           </button>
         </div>
         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-          <span className="truncate">Flash-Lite 3.5 · 4 Hydrogen</span>
+          <span className="truncate">Flash-Lite 3.5 · Gemini Helium</span>
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="shrink-0 font-medium text-brand-400 hover:text-brand-300 underline underline-offset-2">
             Key erstellen ↗
           </a>
@@ -6223,7 +6222,7 @@ ${showAiModal && html`<div className="fixed inset-0 bg-slate-950/95 z-[400] back
         <span className="text-sm font-medium text-brand-400 flex items-center gap-2">
           ${isCheckingUpdate ? html`<${LoaderIcon} size=${15}/> Suche nach Updates...` : 'Auf Updates prüfen'}
         </span>
-        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.12</span>
+        <span className="text-xs font-medium text-slate-400 tabular-nums">v8.13</span>
       </button>
     </div>
     <p className="text-[11px] text-slate-500 px-2">Aktualisiert die App direkt von GitHub, ohne sie vom Homescreen zu entfernen.</p>
@@ -7223,7 +7222,7 @@ if ('serviceWorker' in navigator) {
   };
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8.12').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=8.13').then(reg => {
       checkSwUpdate();
       setInterval(checkSwUpdate, 15 * 60 * 1000);
     }).catch(err => console.log('SW registration:', err));
